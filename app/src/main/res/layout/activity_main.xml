@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<LinearLayout xmlns:android="http://android.com"
+    xmlns:app="http://android.com"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#0F1016"
@@ -11,9 +11,9 @@
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:orientation="vertical"
-      android:paddingHorizontal="18dp"
-      android:paddingTop="16dp"
-      android:paddingBottom="10dp">
+      android:paddingHorizontal="16dp"
+      android:paddingTop="14dp"
+      android:paddingBottom="8dp">
 
     <TextView
         android:id="@+id/title"
@@ -21,31 +21,118 @@
         android:layout_height="wrap_content"
         android:text="Kairo"
         android:textColor="#FFFFFF"
-        android:textSize="26sp"
-        android:textStyle="bold"
-        android:letterSpacing="0.02" />
+        android:textSize="24sp"
+        android:textStyle="bold" />
 
     <EditText
         android:id="@+id/search"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:layout_marginTop="12dp"
+        android:layout_height="46dp"
+        android:layout_marginTop="10dp"
         android:background="@drawable/bg"
         android:drawableStart="@android:drawable/ic_menu_search"
         android:drawablePadding="10dp"
         android:drawableTint="#9E9EB3"
-        android:hint="Search anime by title..."
+        android:hint="Search anime in library..."
         android:imeOptions="actionSearch"
         android:inputType="text"
-        android:paddingHorizontal="16dp"
+        android:paddingHorizontal="14dp"
         android:textColor="#FFFFFF"
         android:textColorHint="#8E8EA0"
-        android:textSize="15sp" />
+        android:textSize="14sp" />
+
+    <!-- Genre / Category Chips -->
+    <HorizontalScrollView
+        android:id="@+id/chipScroll"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:scrollbars="none">
+
+      <LinearLayout
+          android:id="@+id/genreRow"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/bg"
+            android:gravity="center"
+            android:paddingHorizontal="14dp"
+            android:tag="top"
+            android:text="🔥 Trending"
+            android:textColor="#BB86FC"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/bg"
+            android:gravity="center"
+            android:paddingHorizontal="14dp"
+            android:tag="1"
+            android:text="Action"
+            android:textColor="#E2E2EC"
+            android:textSize="12sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/bg"
+            android:gravity="center"
+            android:paddingHorizontal="14dp"
+            android:tag="2"
+            android:text="Adventure"
+            android:textColor="#E2E2EC"
+            android:textSize="12sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/bg"
+            android:gravity="center"
+            android:paddingHorizontal="14dp"
+            android:tag="10"
+            android:text="Fantasy"
+            android:textColor="#E2E2EC"
+            android:textSize="12sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/bg"
+            android:gravity="center"
+            android:paddingHorizontal="14dp"
+            android:tag="22"
+            android:text="Romance"
+            android:textColor="#E2E2EC"
+            android:textSize="12sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:background="@drawable/bg"
+            android:gravity="center"
+            android:paddingHorizontal="14dp"
+            android:tag="24"
+            android:text="Sci-Fi"
+            android:textColor="#E2E2EC"
+            android:textSize="12sp" />
+      </LinearLayout>
+    </HorizontalScrollView>
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/action"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
+        android:layout_height="46dp"
         android:layout_marginTop="10dp"
         android:text="Action"
         android:textAllCaps="false"
@@ -57,21 +144,23 @@
         app:cornerRadius="14dp" />
   </LinearLayout>
 
-  <!-- Anime List -->
-  <ListView
+  <!-- 2-Column Anime Poster Grid -->
+  <GridView
       android:id="@+id/list"
       android:layout_width="match_parent"
       android:layout_height="0dp"
       android:layout_weight="1"
       android:clipToPadding="false"
-      android:divider="@android:color/transparent"
-      android:dividerHeight="10dp"
-      android:paddingHorizontal="16dp"
-      android:paddingTop="6dp"
+      android:horizontalSpacing="12dp"
+      android:numColumns="2"
+      android:paddingHorizontal="14dp"
+      android:paddingTop="4dp"
       android:paddingBottom="12dp"
-      android:scrollbars="none" />
+      android:scrollbars="none"
+      android:stretchMode="columnWidth"
+      android:verticalSpacing="12dp" />
 
-  <!-- Bottom Navigation Bar with Icons -->
+  <!-- Bottom Navigation Bar -->
   <LinearLayout
       android:id="@+id/nav"
       android:layout_width="match_parent"
