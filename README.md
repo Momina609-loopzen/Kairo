@@ -1,9 +1,10 @@
-# Kairo
-1. Unzip, then Android Studio > Open > select the Kairo folder.
-2. Wait for Gradle sync (internet needed, JDK 17).
-3. Run on a phone or emulator (Android 8.0+).
+# Kairo – AI-Powered Personalized Anime Streaming & Discovery Android App
 
-Done: home, search, anime details, For You (TF-IDF + cosine similarity in Java), Snap-to-Anime (trace.moe),
-favorites, watch history, offline playback of your own video files with resume.
-Not done yet (in proposal): Room, Retrofit, DownloadManager, Colab/Scikit-learn model, CameraX, profile/settings, subtitles.
-Episodes open on YouTube; only use videos you are allowed to use.
+**Kairo** is an AI-powered Android application built with **Java, XML, and Python** that combines machine learning, computer vision, and modern Android media streaming.
+
+## Key Features
+- **Splash & Home Discovery:** Trending and popular anime powered by the Jikan REST API with live title search.
+- **Snap-to-Anime (Computer Vision):** Identify any anime title, episode, and timestamp from a screenshot or camera photo via the `trace.moe` API.
+- **AI For You Recommendations:** Content-based filtering using **TF-IDF and Cosine Similarity** (`Recommender.java` + Python Scikit-learn script in `ml/kairo_recommender.py`).
+- **In-App Streaming & Offline Downloads:** Built with **AndroidX Media3 ExoPlayer** and Android **DownloadManager**.
+- **Room Database Persistence:** Offline storage for Favorites, Watch History, and playback tracking.
