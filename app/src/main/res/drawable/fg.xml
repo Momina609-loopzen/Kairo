@@ -5,24 +5,20 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-  <!-- Dark Circle Badge -->
   <path
       android:fillColor="#161822"
       android:pathData="M54,54m-44,0a44,44 0,1 1,88 0a44,44 0,1 1,-88 0" />
 
-  <!-- Purple Ring -->
   <path
       android:fillColor="#00000000"
       android:pathData="M54,54m-38,0a38,38 0,1 1,76 0a38,38 0,1 1,-76 0"
       android:strokeWidth="3.5"
       android:strokeColor="#7C4DFF" />
 
-  <!-- Stylized 'K' Left Pillar -->
   <path
       android:fillColor="#FFFFFF"
       android:pathData="M36,33h7v42h-7z" />
 
-  <!-- Stylized 'K' Play Triangle / Wings -->
   <path
       android:fillColor="#BB86FC"
       android:pathData="M45,54L69,33L74,38L55,54L74,70L69,75Z" />
