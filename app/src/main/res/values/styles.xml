@@ -1,7 +1,10 @@
 <resources>
-  <style name="T" parent="Theme.AppCompat.Light.NoActionBar">
-    <item name="colorPrimary">#7C5CBF</item><item name="colorAccent">#7C5CBF</item>
-    <item name="android:statusBarColor">#4B367C</item>
-    <item name="android:windowBackground">@drawable/bg</item>
+  <style name="AppTheme" parent="Theme.Material3.Dark.NoActionBar">
+    <item name="colorPrimary">#7C4DFF</item>
+    <item name="colorOnPrimary">#FFFFFF</item>
+    <item name="colorSecondary">#BB86FC</item>
+    <item name="android:windowBackground">#0F1016</item>
+    <item name="android:statusBarColor">#0F1016</item>
+    <item name="android:navigationBarColor">#161822</item>
   </style>
 </resources>
