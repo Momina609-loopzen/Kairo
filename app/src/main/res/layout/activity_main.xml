@@ -1,0 +1,13 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="12dp">
+  <TextView android:id="@+id/title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="26sp" android:textStyle="bold" android:textColor="#4B367C"/>
+  <EditText android:id="@+id/search" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="8dp" android:background="@drawable/card" android:paddingHorizontal="16dp" android:hint="Search anime" android:inputType="text" android:imeOptions="actionSearch"/>
+  <Button android:id="@+id/action" android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone"/>
+  <ListView android:id="@+id/list" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginVertical="8dp" android:divider="@android:color/transparent" android:dividerHeight="10dp"/>
+  <LinearLayout android:id="@+id/nav" android:layout_width="match_parent" android:layout_height="wrap_content">
+    <Button style="?android:borderlessButtonStyle" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:textSize="11sp" android:text="Home"/>
+    <Button style="?android:borderlessButtonStyle" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:textSize="11sp" android:text="For You"/>
+    <Button style="?android:borderlessButtonStyle" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:textSize="11sp" android:text="Snap"/>
+    <Button style="?android:borderlessButtonStyle" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:textSize="11sp" android:text="Saved"/>
+    <Button style="?android:borderlessButtonStyle" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:textSize="11sp" android:text="Videos"/>
+  </LinearLayout>
+</LinearLayout>

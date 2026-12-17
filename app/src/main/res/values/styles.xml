@@ -1,0 +1,7 @@
+<resources>
+  <style name="T" parent="Theme.AppCompat.Light.NoActionBar">
+    <item name="colorPrimary">#7C5CBF</item><item name="colorAccent">#7C5CBF</item>
+    <item name="android:statusBarColor">#4B367C</item>
+    <item name="android:windowBackground">@drawable/bg</item>
+  </style>
+</resources>
