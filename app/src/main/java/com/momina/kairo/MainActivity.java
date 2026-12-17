@@ -18,11 +18,12 @@ import java.util.*;
 import java.util.concurrent.*;
 
 public class MainActivity extends AppCompatActivity {
-    static final String API = "https://api.jikan.moe/v4/";
+    static final String API = "https://jikan.moe";
     final ExecutorService io = Executors.newSingleThreadExecutor();
     final List<JSONObject> items = new ArrayList<>();
     BaseAdapter adapter;
     SharedPreferences prefs;
+    AnimeDao dao;
     TextView title;
     EditText search;
     Button action;
@@ -50,6 +51,7 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(b);
         setContentView(R.layout.activity_main);
         prefs = getSharedPreferences("kairo", MODE_PRIVATE);
+        dao = KairoDatabase.getInstance(this).animeDao();
         title = findViewById(R.id.title);
         search = findViewById(R.id.search);
         action = findViewById(R.id.action);
@@ -61,7 +63,7 @@ public class MainActivity extends AppCompatActivity {
             public View getView(int i, View v, ViewGroup parent) {
                 if (v == null) v = getLayoutInflater().inflate(R.layout.item, parent, false);
                 JSONObject a = items.get(i);
-                String info = a.has("match") ? a.optInt("match") + "% match" : a.optString("info");
+                String info = a.has("match") ? "✨ " + a.optInt("match") + "% AI Match\n" + a.optString("info") : a.optString("info");
                 ((TextView) v.findViewById(R.id.txt)).setText(a.optString("title") + "\n" + info);
                 Glide.with(MainActivity.this).load(a.optString("img")).placeholder(R.drawable.fg).into((ImageView) v.findViewById(R.id.img));
                 return v;
@@ -87,37 +89,50 @@ public class MainActivity extends AppCompatActivity {
         show(0);
     }
 
+    @Override protected void onResume() {
+        super.onResume();
+        if (tab == 3) show(3);
+    }
+
+    List<JSONObject> dbToJson(List<AnimeEntity> entities) {
+        List<JSONObject> out = new ArrayList<>();
+        for (AnimeEntity e : entities) {
+            out.add(make("id", e.id, "title", e.title, "img", e.img, "genres", e.genres, "synopsis", e.synopsis, "info", e.info));
+        }
+        return out;
+    }
+
     void show(int t) {
         tab = t;
         request++;
         items.clear();
         adapter.notifyDataSetChanged();
-        title.setText(new String[]{"Kairo", "For You", "Snap to Anime", "Favorites & History", "My Videos"}[t]);
+        title.setText(new String[]{"Kairo", "For You (AI)", "Snap to Anime", "Favorites & History", "Offline Videos"}[t]);
         search.setVisibility(t == 0 ? View.VISIBLE : View.GONE);
         action.setVisibility(t >= 2 ? View.VISIBLE : View.GONE);
         if (t == 0) load(API + "top/anime?filter=bypopularity&sfw=true", false);
         if (t == 1) {
-            if (saved("fav").isEmpty() && saved("hist").isEmpty()) toast("Open or favorite some anime first");
+            if (dao.getFavorites().isEmpty() && dao.getHistory().isEmpty()) toast("Open or favorite some anime first!");
             else load(API + "top/anime?sfw=true", true);
         }
         if (t == 2) {
-            action.setText("Choose a screenshot or take a photo");
+            action.setText("📷 Choose Screenshot or Take Photo");
             action.setOnClickListener(v -> new AlertDialog.Builder(this)
-                .setItems(new String[]{"Gallery", "Camera"}, (d, i) -> { if (i == 0) gallery.launch("image/*"); else camera.launch(null); }).show());
+                    .setItems(new String[]{"Gallery", "Camera"}, (d, i) -> { if (i == 0) gallery.launch("image/*"); else camera.launch(null); }).show());
         }
         if (t == 3) {
-            action.setText("Clear watch history");
-            action.setOnClickListener(v -> { prefs.edit().remove("hist").apply(); show(3); });
+            action.setText("Clear Watch History");
+            action.setOnClickListener(v -> { dao.clearHistory(); show(3); });
             Map<String, JSONObject> all = new LinkedHashMap<>();
-            for (JSONObject a : saved("hist")) all.put(a.optString("id"), a);
-            for (JSONObject a : saved("fav")) all.put(a.optString("id"), a);
+            for (JSONObject a : dbToJson(dao.getHistory())) all.put(a.optString("id"), a);
+            for (JSONObject a : dbToJson(dao.getFavorites())) all.put(a.optString("id"), a);
             items.addAll(all.values());
         }
         if (t == 4) {
-            action.setText("Add a downloaded video");
+            action.setText("+ Add Downloaded Video");
             action.setOnClickListener(v -> videoPicker.launch(new String[]{"video/*"}));
             int n = 1;
-            for (String u : videos()) items.add(make("uri", u, "title", "Video " + n++, "img", u, "info", "Offline. Long press to remove."));
+            for (String u : videos()) items.add(make("uri", u, "title", "Offline Episode " + n++, "img", u, "info", "Saved Locally • Tap to Play"));
         }
         adapter.notifyDataSetChanged();
     }
@@ -128,23 +143,6 @@ public class MainActivity extends AppCompatActivity {
         JSONObject o = new JSONObject();
         try { for (int i = 0; i < kv.length; i += 2) o.put(kv[i], kv[i + 1]); } catch (JSONException ignored) { }
         return o;
-    }
-
-    List<JSONObject> saved(String key) {
-        List<JSONObject> out = new ArrayList<>();
-        try {
-            JSONArray a = new JSONArray(prefs.getString(key, "[]"));
-            for (int i = 0; i < a.length(); i++) out.add(a.getJSONObject(i));
-        } catch (JSONException ignored) { }
-        return out;
-    }
-
-    /** Adds the anime to a saved list, or removes it when add is false. */
-    void store(String key, JSONObject anime, boolean add) {
-        List<JSONObject> l = saved(key);
-        l.removeIf(x -> x.optString("id").equals(anime.optString("id")));
-        if (add) l.add(0, anime);
-        prefs.edit().putString(key, new JSONArray(l).toString()).apply();
     }
 
     static String read(HttpURLConnection c) throws IOException {
@@ -169,16 +167,16 @@ public class MainActivity extends AppCompatActivity {
                     JSONArray genres = d.getJSONArray("genres");
                     for (int j = 0; j < genres.length(); j++) g.append(genres.getJSONObject(j).getString("name")).append(' ');
                     found.add(make("id", d.getString("mal_id"), "title", d.getString("title"),
-                        "img", d.getJSONObject("images").getJSONObject("jpg").getString("image_url"),
-                        "genres", g.toString(), "synopsis", d.isNull("synopsis") ? "" : d.getString("synopsis"),
-                        "info", "Rating " + (d.isNull("score") ? "N/A" : d.getString("score")) + "\n" + g));
+                            "img", d.getJSONObject("images").getJSONObject("jpg").getString("image_url"),
+                            "genres", g.toString(), "synopsis", d.isNull("synopsis") ? "" : d.getString("synopsis"),
+                            "info", "⭐ " + (d.isNull("score") ? "N/A" : d.getString("score")) + " • " + g));
                 }
                 runOnUiThread(() -> {
                     if (mine != request) return;
                     items.clear();
                     if (recommend) {
-                        List<JSONObject> liked = saved("fav");
-                        liked.addAll(saved("hist"));
+                        List<JSONObject> liked = dbToJson(dao.getFavorites());
+                        liked.addAll(dbToJson(dao.getHistory()));
                         items.addAll(Recommender.rank(liked, found));
                     } else items.addAll(found);
                     adapter.notifyDataSetChanged();
@@ -192,23 +190,23 @@ public class MainActivity extends AppCompatActivity {
             startActivity(new Intent(this, PlayerActivity.class).putExtra("uri", a.optString("uri")));
             return;
         }
-        store("hist", a, true);
-        boolean fav = saved("fav").stream().anyMatch(x -> x.optString("id").equals(a.optString("id")));
-        new AlertDialog.Builder(this).setTitle(a.optString("title"))
-            .setMessage(a.optString("genres") + "\n\n" + a.optString("synopsis"))
-            .setPositiveButton("Find episodes", (d, w) -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(
-                "https://www.youtube.com/results?search_query=" + Uri.encode(a.optString("title") + " official episodes Muse Asia Ani-One")))))
-            .setNegativeButton(fav ? "Remove favorite" : "Add favorite", (d, w) -> { store("fav", a, !fav); if (tab == 3) show(3); })
-            .setNeutralButton("Close", null).show();
+        Intent intent = new Intent(this, DetailActivity.class);
+        intent.putExtra("id", a.optString("id"));
+        intent.putExtra("title", a.optString("title"));
+        intent.putExtra("img", a.optString("img"));
+        intent.putExtra("genres", a.optString("genres"));
+        intent.putExtra("synopsis", a.optString("synopsis"));
+        intent.putExtra("info", a.optString("info"));
+        startActivity(intent);
     }
 
     void snap(Bitmap bmp) {
         if (bmp == null) return;
-        toast("Searching...");
+        toast("AI Scanning Frame...");
         int mine = ++request;
         io.execute(() -> {
             try {
-                HttpURLConnection c = (HttpURLConnection) new URL("https://api.trace.moe/search?anilistInfo").openConnection();
+                HttpURLConnection c = (HttpURLConnection) new URL("https://trace.moe").openConnection();
                 c.setDoOutput(true);
                 c.setRequestProperty("Content-Type", "image/jpeg");
                 try (OutputStream out = c.getOutputStream()) { bmp.compress(Bitmap.CompressFormat.JPEG, 85, out); }
@@ -216,8 +214,9 @@ public class MainActivity extends AppCompatActivity {
                 JSONObject t = r.getJSONObject("anilist").getJSONObject("title");
                 int sec = r.optInt("from");
                 String info = "Episode " + r.optString("episode", "?") + " at " + sec / 60 + ":" + String.format(Locale.ROOT, "%02d", sec % 60)
-                    + "\nSimilarity " + Math.round(r.getDouble("similarity") * 100) + "%";
-                JSONObject found = make("title", t.optString("romaji"), "img", r.optString("image"), "info", info);
+                        + " • " + Math.round(r.getDouble("similarity") * 100) + "% Match";
+                JSONObject found = make("title", t.optString("romaji"), "img", r.optString("image"), "info", info,
+                        "synopsis", "Matched scene from trace.moe computer vision engine.", "genres", "Anime Scene");
                 found.put("id", "trace-" + t.optString("romaji"));
                 runOnUiThread(() -> {
                     if (mine != request) return;
