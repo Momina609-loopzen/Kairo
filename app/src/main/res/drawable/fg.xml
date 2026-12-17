@@ -1,4 +1,30 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-  <path android:fillColor="#FFFFFF" android:pathData="M42,36 L76,54 L42,72 Z"/>
-  <path android:fillColor="#FFB7D0" android:pathData="M72,26 L75,34 L83,37 L75,40 L72,48 L69,40 L61,37 L69,34 Z"/>
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://android.com"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+  <!-- Dark Circle Badge -->
+  <path
+      android:fillColor="#161822"
+      android:pathData="M54,54m-44,0a44,44 0,1 1,88 0a44,44 0,1 1,-88 0" />
+
+  <!-- Purple Ring -->
+  <path
+      android:fillColor="#00000000"
+      android:pathData="M54,54m-38,0a38,38 0,1 1,76 0a38,38 0,1 1,-76 0"
+      android:strokeWidth="3.5"
+      android:strokeColor="#7C4DFF" />
+
+  <!-- Stylized 'K' Left Pillar -->
+  <path
+      android:fillColor="#FFFFFF"
+      android:pathData="M36,33h7v42h-7z" />
+
+  <!-- Stylized 'K' Play Triangle / Wings -->
+  <path
+      android:fillColor="#BB86FC"
+      android:pathData="M45,54L69,33L74,38L55,54L74,70L69,75Z" />
+
 </vector>
