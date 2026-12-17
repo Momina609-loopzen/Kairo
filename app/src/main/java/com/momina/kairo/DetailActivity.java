@@ -29,6 +29,7 @@ public class DetailActivity extends AppCompatActivity {
         TextView tvSynopsis = findViewById(R.id.detailSynopsis);
         MaterialButton btnStream = findViewById(R.id.btnStream);
         MaterialButton btnFav = findViewById(R.id.btnFav);
+        MaterialButton btnDownload = findViewById(R.id.btnDownload);
 
         tvTitle.setText(title);
         tvMeta.setText(info);
@@ -54,11 +55,14 @@ public class DetailActivity extends AppCompatActivity {
             Toast.makeText(this, isFav[0] ? "Added to Favorites" : "Removed from Favorites", Toast.LENGTH_SHORT).show();
         });
 
-        btnStream.setOnClickListener(v -> {
-            String videoToPlay = (streamUrl != null && !streamUrl.isEmpty())
-                    ? streamUrl
-                    : "https://googleapis.com";
-            startActivity(new Intent(this, PlayerActivity.class).putExtra("uri", videoToPlay));
-        });
+        String videoToPlay = (streamUrl != null && !streamUrl.isEmpty())
+                ? streamUrl
+                : "https://googleapis.com";
+
+        btnStream.setOnClickListener(v ->
+                startActivity(new Intent(this, PlayerActivity.class).putExtra("uri", videoToPlay)));
+
+        btnDownload.setOnClickListener(v ->
+                DownloadHelper.startDownload(this, title, videoToPlay));
     }
 }
