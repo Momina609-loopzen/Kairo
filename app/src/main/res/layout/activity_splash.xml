@@ -2,44 +2,46 @@
 <LinearLayout xmlns:android="http://android.com"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0B0C10"
+    android:background="#1D1E22"
     android:gravity="center"
     android:orientation="vertical"
-    android:padding="32dp">
+    android:padding="28dp">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:letterSpacing="0.16"
-        android:text="KAIRO"
-        android:textColor="#FFFFFF"
-        android:textSize="40sp"
-        android:textStyle="bold" />
-
-    <View
-        android:layout_width="56dp"
-        android:layout_height="3dp"
-        android:layout_marginTop="14dp"
-        android:background="#7C4DFF" />
-
-    <TextView
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="28dp"
+        android:layout_height="280dp"
+        android:background="@drawable/splash_frame"
         android:gravity="center"
-        android:lineSpacingExtra="6dp"
-        android:text="&quot;If you don't take risks, you can't create a future.&quot;"
-        android:textColor="#E2E2EC"
-        android:textSize="15sp"
-        android:textStyle="italic" />
+        android:orientation="vertical"
+        android:padding="24dp">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:text="— Monkey D. Luffy"
-        android:textColor="#BB86FC"
-        android:textSize="13sp"
-        android:textStyle="bold" />
+        <ImageView
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:src="@drawable/fg" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:fontFamily="monospace"
+            android:letterSpacing="0.28"
+            android:text="KAIRO"
+            android:textColor="#E2E2E6"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:fontFamily="monospace"
+            android:gravity="center"
+            android:lineSpacingExtra="5dp"
+            android:text="&quot;Leave tomorrow’s problems to\ntomorrow’s me.&quot;\n— Saitama"
+            android:textColor="#D0D0D6"
+            android:textSize="13sp" />
+
+    </LinearLayout>
 
 </LinearLayout>
