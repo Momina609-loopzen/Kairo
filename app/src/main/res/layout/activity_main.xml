@@ -1,169 +1,245 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<LinearLayout xmlns:android="http://android.com"
+    xmlns:app="http://android.com"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0F1016"
+    android:background="#0B0C10"
     android:orientation="vertical">
 
-  <!-- Top Header -->
+  <!-- Top App Bar -->
   <LinearLayout
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      android:orientation="vertical"
+      android:gravity="center_vertical"
+      android:orientation="horizontal"
       android:paddingHorizontal="16dp"
       android:paddingTop="14dp"
       android:paddingBottom="8dp">
 
-    <LinearLayout
-        android:layout_width="match_parent"
+    <TextView
+        android:id="@+id/title"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
+        android:layout_weight="1"
+        android:letterSpacing="0.04"
+        android:text="KAIRO"
+        android:textColor="#FFFFFF"
+        android:textSize="22sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/btnOpenBot"
+        android:layout_width="wrap_content"
+        android:layout_height="34dp"
+        android:background="@drawable/badge_rating"
+        android:gravity="center"
+        android:paddingHorizontal="14dp"
+        android:text="AI Assistant"
+        android:textColor="#BB86FC"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+  </LinearLayout>
+
+  <!-- Search Bar -->
+  <EditText
+      android:id="@+id/search"
+      android:layout_width="match_parent"
+      android:layout_height="44dp"
+      android:layout_marginHorizontal="16dp"
+      android:layout_marginBottom="8dp"
+      android:background="@drawable/bg"
+      android:drawableStart="@android:drawable/ic_menu_search"
+      android:drawablePadding="10dp"
+      android:drawableTint="#8E8EA0"
+      android:hint="Search anime titles, series, movies..."
+      android:imeOptions="actionSearch"
+      android:inputType="text"
+      android:paddingHorizontal="14dp"
+      android:textColor="#FFFFFF"
+      android:textColorHint="#7A7A8C"
+      android:textSize="13sp" />
+
+  <!-- Category Filter Chips -->
+  <HorizontalScrollView
+      android:id="@+id/chipScroll"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginBottom="10dp"
+      android:paddingHorizontal="16dp"
+      android:scrollbars="none">
+
+    <LinearLayout
+        android:id="@+id/genreRow"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
         android:orientation="horizontal">
 
       <TextView
-          android:id="@+id/title"
-          android:layout_width="0dp"
-          android:layout_height="wrap_content"
-          android:layout_weight="1"
-          android:text="Kairo"
-          android:textColor="#FFFFFF"
-          android:textSize="24sp"
-          android:textStyle="bold" />
-
-      <TextView
-          android:id="@+id/btnOpenBot"
           android:layout_width="wrap_content"
-          android:layout_height="36dp"
+          android:layout_height="32dp"
+          android:layout_marginEnd="8dp"
           android:background="@drawable/badge_rating"
           android:gravity="center"
           android:paddingHorizontal="14dp"
-          android:text="🤖 Ask AI Bot"
+          android:tag="top"
+          android:text="Trending"
           android:textColor="#FFFFFF"
           android:textSize="12sp"
           android:textStyle="bold" />
+
+      <TextView
+          android:layout_width="wrap_content"
+          android:layout_height="32dp"
+          android:layout_marginEnd="8dp"
+          android:background="@drawable/bg"
+          android:gravity="center"
+          android:paddingHorizontal="14dp"
+          android:tag="airing"
+          android:text="Top Airing"
+          android:textColor="#C5C5D2"
+          android:textSize="12sp" />
+
+      <TextView
+          android:layout_width="wrap_content"
+          android:layout_height="32dp"
+          android:layout_marginEnd="8dp"
+          android:background="@drawable/bg"
+          android:gravity="center"
+          android:paddingHorizontal="14dp"
+          android:tag="1"
+          android:text="Action"
+          android:textColor="#C5C5D2"
+          android:textSize="12sp" />
+
+      <TextView
+          android:layout_width="wrap_content"
+          android:layout_height="32dp"
+          android:layout_marginEnd="8dp"
+          android:background="@drawable/bg"
+          android:gravity="center"
+          android:paddingHorizontal="14dp"
+          android:tag="10"
+          android:text="Fantasy"
+          android:textColor="#C5C5D2"
+          android:textSize="12sp" />
+
+      <TextView
+          android:layout_width="wrap_content"
+          android:layout_height="32dp"
+          android:layout_marginEnd="8dp"
+          android:background="@drawable/bg"
+          android:gravity="center"
+          android:paddingHorizontal="14dp"
+          android:tag="22"
+          android:text="Romance"
+          android:textColor="#C5C5D2"
+          android:textSize="12sp" />
+
+      <TextView
+          android:layout_width="wrap_content"
+          android:layout_height="32dp"
+          android:background="@drawable/bg"
+          android:gravity="center"
+          android:paddingHorizontal="14dp"
+          android:tag="24"
+          android:text="Sci-Fi"
+          android:textColor="#C5C5D2"
+          android:textSize="12sp" />
     </LinearLayout>
+  </HorizontalScrollView>
 
+  <!-- Featured Hero Banner (Home Only) -->
+  <androidx.cardview.widget.CardView
+      android:id="@+id/heroCard"
+      android:layout_width="match_parent"
+      android:layout_height="190dp"
+      android:layout_marginHorizontal="16dp"
+      android:layout_marginBottom="12dp"
+      app:cardBackgroundColor="#161822"
+      app:cardCornerRadius="16dp"
+      app:cardElevation="6dp">
 
-    <EditText
-        android:id="@+id/search"
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="46dp"
-        android:layout_marginTop="10dp"
-        android:background="@drawable/bg"
-        android:drawableStart="@android:drawable/ic_menu_search"
-        android:drawablePadding="10dp"
-        android:drawableTint="#9E9EB3"
-        android:hint="Search anime in library..."
-        android:imeOptions="actionSearch"
-        android:inputType="text"
-        android:paddingHorizontal="14dp"
-        android:textColor="#FFFFFF"
-        android:textColorHint="#8E8EA0"
-        android:textSize="14sp" />
+        android:layout_height="match_parent">
 
-    <!-- Genre / Category Chips -->
-    <HorizontalScrollView
-        android:id="@+id/chipScroll"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:scrollbars="none">
+      <ImageView
+          android:id="@+id/heroImg"
+          android:layout_width="match_parent"
+          android:layout_height="match_parent"
+          android:scaleType="centerCrop" />
+
+      <View
+          android:layout_width="match_parent"
+          android:layout_height="match_parent"
+          android:background="#880B0C10" />
 
       <LinearLayout
-          android:id="@+id/genreRow"
-          android:layout_width="wrap_content"
+          android:layout_width="match_parent"
           android:layout_height="wrap_content"
-          android:orientation="horizontal">
+          android:layout_gravity="bottom"
+          android:orientation="vertical"
+          android:padding="14dp">
 
         <TextView
             android:layout_width="wrap_content"
-            android:layout_height="34dp"
-            android:layout_marginEnd="8dp"
-            android:background="@drawable/bg"
-            android:gravity="center"
-            android:paddingHorizontal="14dp"
-            android:tag="top"
-            android:text="🔥 Trending"
+            android:layout_height="wrap_content"
+            android:text="FEATURED SERIES"
             android:textColor="#BB86FC"
-            android:textSize="12sp"
+            android:textSize="10sp"
             android:textStyle="bold" />
 
         <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="34dp"
-            android:layout_marginEnd="8dp"
-            android:background="@drawable/bg"
-            android:gravity="center"
-            android:paddingHorizontal="14dp"
-            android:tag="1"
-            android:text="Action"
-            android:textColor="#E2E2EC"
-            android:textSize="12sp" />
+            android:id="@+id/heroTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Loading Featured Anime..."
+            android:textColor="#FFFFFF"
+            android:textSize="18sp"
+            android:textStyle="bold" />
 
         <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="34dp"
-            android:layout_marginEnd="8dp"
-            android:background="@drawable/bg"
-            android:gravity="center"
-            android:paddingHorizontal="14dp"
-            android:tag="2"
-            android:text="Adventure"
-            android:textColor="#E2E2EC"
-            android:textSize="12sp" />
+            android:id="@+id/heroGenres"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="#D0D0DC"
+            android:textSize="11sp" />
 
-        <TextView
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnHeroWatch"
             android:layout_width="wrap_content"
-            android:layout_height="34dp"
-            android:layout_marginEnd="8dp"
-            android:background="@drawable/bg"
-            android:gravity="center"
-            android:paddingHorizontal="14dp"
-            android:tag="10"
-            android:text="Fantasy"
-            android:textColor="#E2E2EC"
-            android:textSize="12sp" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="34dp"
-            android:layout_marginEnd="8dp"
-            android:background="@drawable/bg"
-            android:gravity="center"
-            android:paddingHorizontal="14dp"
-            android:tag="22"
-            android:text="Romance"
-            android:textColor="#E2E2EC"
-            android:textSize="12sp" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="34dp"
-            android:background="@drawable/bg"
-            android:gravity="center"
-            android:paddingHorizontal="14dp"
-            android:tag="24"
-            android:text="Sci-Fi"
-            android:textColor="#E2E2EC"
-            android:textSize="12sp" />
+            android:layout_height="36dp"
+            android:layout_marginTop="8dp"
+            android:text="Start Watching"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            app:backgroundTint="#7C4DFF"
+            app:cornerRadius="10dp" />
       </LinearLayout>
-    </HorizontalScrollView>
+    </FrameLayout>
+  </androidx.cardview.widget.CardView>
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/action"
-        android:layout_width="match_parent"
-        android:layout_height="46dp"
-        android:layout_marginTop="10dp"
-        android:text="Action"
-        android:textAllCaps="false"
-        android:textColor="#FFFFFF"
-        android:textSize="14sp"
-        android:textStyle="bold"
-        android:visibility="gone"
-        app:backgroundTint="#7C4DFF"
-        app:cornerRadius="14dp" />
-  </LinearLayout>
+  <com.google.android.material.button.MaterialButton
+      android:id="@+id/action"
+      android:layout_width="match_parent"
+      android:layout_height="44dp"
+      android:layout_marginHorizontal="16dp"
+      android:layout_marginBottom="10dp"
+      android:text="Action"
+      android:textAllCaps="false"
+      android:textColor="#FFFFFF"
+      android:textSize="13sp"
+      android:textStyle="bold"
+      android:visibility="gone"
+      app:backgroundTint="#7C4DFF"
+      app:cornerRadius="12dp" />
 
   <!-- 2-Column Anime Poster Grid -->
   <GridView
@@ -174,8 +250,7 @@
       android:clipToPadding="false"
       android:horizontalSpacing="12dp"
       android:numColumns="2"
-      android:paddingHorizontal="14dp"
-      android:paddingTop="4dp"
+      android:paddingHorizontal="16dp"
       android:paddingBottom="12dp"
       android:scrollbars="none"
       android:stretchMode="columnWidth"
@@ -185,72 +260,9 @@
   <LinearLayout
       android:id="@+id/nav"
       android:layout_width="match_parent"
-      android:layout_height="64dp"
-      android:background="#161822"
+      android:layout_height="60dp"
+      android:background="#13151E"
       android:elevation="8dp"
       android:gravity="center"
-      android:orientation="horizontal"
+      anroid:orientation="horizontal"
       android:paddingVertical="6dp">
-
-    <TextView
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="1"
-        android:drawableTop="@android:drawable/ic_menu_compass"
-        android:drawableTint="#BB86FC"
-        android:gravity="center"
-        android:text="Home"
-        android:textColor="#E2E2EC"
-        android:textSize="11sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="1"
-        android:drawableTop="@android:drawable/btn_star_big_on"
-        android:drawableTint="#BB86FC"
-        android:gravity="center"
-        android:text="For You"
-        android:textColor="#E2E2EC"
-        android:textSize="11sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="1"
-        android:drawableTop="@android:drawable/ic_menu_camera"
-        android:drawableTint="#BB86FC"
-        android:gravity="center"
-        android:text="Snap"
-        android:textColor="#E2E2EC"
-        android:textSize="11sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="1"
-        android:drawableTop="@android:drawable/ic_menu_agenda"
-        android:drawableTint="#BB86FC"
-        android:gravity="center"
-        android:text="Saved"
-        android:textColor="#E2E2EC"
-        android:textSize="11sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="1"
-        android:drawableTop="@android:drawable/ic_media_play"
-        android:drawableTint="#BB86FC"
-        android:gravity="center"
-        android:text="Videos"
-        android:textColor="#E2E2EC"
-        android:textSize="11sp"
-        android:textStyle="bold" />
-  </LinearLayout>
-
-</LinearLayout>
