@@ -24,6 +24,9 @@
 
     <activity android:name=".DetailActivity" />
 
+    <activity android:name=".BotActivity" />
+
+
     <activity
         android:name=".PlayerActivity"
         android:configChanges="orientation|screenSize|screenLayout|keyboardHidden" />
