@@ -5,11 +5,12 @@ import androidx.room.Database;
 import androidx.room.Room;
 import androidx.room.RoomDatabase;
 
-@Database(entities = {AnimeEntity.class}, version = 1, exportSchema = false)
+@Database(entities = {AnimeEntity.class, CommentEntity.class}, version = 2, exportSchema = false)
 public abstract class KairoDatabase extends RoomDatabase {
     private static volatile KairoDatabase INSTANCE;
 
     public abstract AnimeDao animeDao();
+    public abstract CommentDao commentDao();
 
     public static KairoDatabase getInstance(Context context) {
         if (INSTANCE == null) {
@@ -19,7 +20,7 @@ public abstract class KairoDatabase extends RoomDatabase {
                             context.getApplicationContext(),
                             KairoDatabase.class,
                             "kairo_db"
-                    ).allowMainThreadQueries().build();
+                    ).fallbackToDestructiveMigration().allowMainThreadQueries().build();
                 }
             }
         }
