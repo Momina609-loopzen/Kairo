@@ -36,15 +36,23 @@ public class AnimeNetwork {
         c.setRequestMethod("POST");
         c.setRequestProperty("Content-Type", "application/json");
         c.setRequestProperty("Accept", "application/json");
-        c.setDoOutput(true);
         c.setConnectTimeout(15000);
         c.setReadTimeout(20000);
+        c.setDoOutput(true);
 
         try (OutputStream os = c.getOutputStream()) {
             os.write(payload.toString().getBytes(StandardCharsets.UTF_8));
         }
 
-        String raw = MainActivity.read(c);
+        String raw;
+        try (InputStream in = c.getInputStream(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            byte[] buf = new byte[8192];
+            for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
+            raw = out.toString("UTF-8");
+        } finally {
+            c.disconnect();
+        }
+
         JSONArray media = new JSONObject(raw)
                 .getJSONObject("data")
                 .getJSONObject("Page")
