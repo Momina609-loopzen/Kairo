@@ -193,8 +193,7 @@ public class MainActivity extends AppCompatActivity {
         heroOverlay.addView(btnWatch, wLp);
         heroCard.addView(heroOverlay, ovLp);
         root.addView(heroCard, heroLp);
-
-        // 5. Action Button (for Snap / Watchlist tabs)
+        // 5. Action Button
         action = new Button(this);
         action.setAllCaps(false);
         action.setTextColor(Color.WHITE);
@@ -233,6 +232,7 @@ public class MainActivity extends AppCompatActivity {
                 thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 thumbBox.addView(thumb, new FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, 480));
+
                 TextView badge = new TextView(MainActivity.this);
                 if (a.has("match") && a.optInt("match") > 0) {
                     badge.setText(a.optInt("match") + "% Match");
@@ -249,18 +249,22 @@ public class MainActivity extends AppCompatActivity {
                 bLp.setMargins(0, 0, 22, 22);
                 thumbBox.addView(badge, bLp);
                 card.addView(thumbBox);
+
                 LinearLayout infoRow = new LinearLayout(MainActivity.this);
                 infoRow.setOrientation(LinearLayout.HORIZONTAL);
                 infoRow.setGravity(Gravity.CENTER_VERTICAL);
                 infoRow.setPadding(4, 20, 4, 8);
+
                 ImageView avatar = new ImageView(MainActivity.this);
                 avatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 avatar.setBackground(roundBox("#161822", null, 50f));
                 avatar.setClipToOutline(true);
                 infoRow.addView(avatar, new LinearLayout.LayoutParams(96, 96));
+
                 LinearLayout textCol = new LinearLayout(MainActivity.this);
                 textCol.setOrientation(LinearLayout.VERTICAL);
                 textCol.setPadding(26, 0, 0, 0);
+
                 TextView tvTitle = new TextView(MainActivity.this);
                 tvTitle.setText(a.optString("title"));
                 tvTitle.setTextColor(Color.parseColor("#F2F2F7"));
@@ -269,6 +273,7 @@ public class MainActivity extends AppCompatActivity {
                 tvTitle.setMaxLines(2);
                 tvTitle.setEllipsize(TextUtils.TruncateAt.END);
                 textCol.addView(tvTitle);
+
                 TextView tvSub = new TextView(MainActivity.this);
                 tvSub.setText(a.optString("info"));
                 tvSub.setTextColor(Color.parseColor("#8E8EA0"));
@@ -277,12 +282,15 @@ public class MainActivity extends AppCompatActivity {
                 tvSub.setEllipsize(TextUtils.TruncateAt.END);
                 tvSub.setPadding(0, 6, 0, 0);
                 textCol.addView(tvSub);
+
                 infoRow.addView(textCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
                 card.addView(infoRow);
+
                 String banner = a.optString("banner", a.optString("img"));
                 String poster = a.optString("img");
                 Glide.with(MainActivity.this).load(banner).into(thumb);
                 Glide.with(MainActivity.this).load(poster).into(avatar);
+
                 return card;
             }
         };
@@ -290,16 +298,18 @@ public class MainActivity extends AppCompatActivity {
         list.setOnItemClickListener((p, v, i, id) -> open(items.get(i)));
         root.addView(list, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-// 7. Clean Bottom Navigation Bar
+
+        // 7. Clean Bottom Navigation Bar
         navRow = new LinearLayout(this);
         navRow.setBackgroundColor(Color.parseColor("#13151E"));
         navRow.setOrientation(LinearLayout.HORIZONTAL);
         navRow.setPadding(0, 24, 0, 24);
-        String[] navLabels = {"Home", "For You", "Snap", "Library", "Profile"};
-        for (int i = 0; i < navLabels.length; i++) {
+
+        List<String> navLabels = Arrays.asList("Home", "For You", "Snap", "Library", "Profile");
+        for (int i = 0; i < navLabels.size(); i++) {
             int n = i;
             TextView navItem = new TextView(this);
-            navItem.setText(navLabels[i]);
+            navItem.setText(navLabels.get(i));
             navItem.setGravity(Gravity.CENTER);
             navItem.setTextSize(12.5f);
             navItem.setTypeface(Typeface.DEFAULT_BOLD);
@@ -307,9 +317,11 @@ public class MainActivity extends AppCompatActivity {
             navRow.addView(navItem, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
         root.addView(navRow);
+
         setContentView(root);
         show(0);
     }
+
     private GradientDrawable roundBox(String fillHex, String strokeHex, float radius) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(Color.parseColor(fillHex));
@@ -317,6 +329,7 @@ public class MainActivity extends AppCompatActivity {
         if (strokeHex != null) d.setStroke(2, Color.parseColor(strokeHex));
         return d;
     }
+
     void highlightChips(int activeIndex) {
         for (int i = 0; i < genreRow.getChildCount(); i++) {
             TextView c = (TextView) genreRow.getChildAt(i);
@@ -329,19 +342,22 @@ public class MainActivity extends AppCompatActivity {
             }
         }
     }
+
     @Override
     protected void onResume() {
         super.onResume();
         if (tab == 0) load(null, null, "TRENDING", true);
         else if (tab == 3) show(3);
     }
-    List dbToJson(List entities) {
-        List out = new ArrayList<>();
+
+    List<JSONObject> dbToJson(List<AnimeEntity> entities) {
+        List<JSONObject> out = new ArrayList<>();
         for (AnimeEntity e : entities) {
             out.add(make("id", e.id, "title", e.title, "img", e.img, "banner", e.img, "genres", e.genres, "synopsis", e.synopsis, "info", e.info, "score", "Saved"));
         }
         return out;
     }
+
     void show(int t) {
         if (t == 4) {
             startActivity(new Intent(this, ProfileActivity.class));
@@ -352,14 +368,17 @@ public class MainActivity extends AppCompatActivity {
             TextView item = (TextView) navRow.getChildAt(i);
             item.setTextColor(i == t ? Color.parseColor("#BB86FC") : Color.parseColor("#9E9EB3"));
         }
+
         request++;
         items.clear();
         adapter.notifyDataSetChanged();
-        title.setText(new String[]{"KAIRO", "For You", "Snap to Anime", "Library & History", "Profile"}[t]);
+        List<String> tabTitles = Arrays.asList("KAIRO", "For You", "Snap to Anime", "Library & History", "Profile");
+        title.setText(tabTitles.get(t));
         search.setVisibility(t == 0 ? View.VISIBLE : View.GONE);
         chipScroll.setVisibility(t == 0 ? View.VISIBLE : View.GONE);
         heroCard.setVisibility(t == 0 ? View.VISIBLE : View.GONE);
         action.setVisibility(t == 2 || t == 3 ? View.VISIBLE : View.GONE);
+
         if (t == 0) {
             highlightChips(0);
             load(null, null, "TRENDING", true);
@@ -390,6 +409,7 @@ public class MainActivity extends AppCompatActivity {
         }
         adapter.notifyDataSetChanged();
     }
+
     static JSONObject make(String... kv) {
         JSONObject o = new JSONObject();
         try { for (int i = 0; i < kv.length; i += 2) o.put(kv[i], kv[i + 1]); } catch (JSONException ignored) { }
@@ -406,21 +426,24 @@ public class MainActivity extends AppCompatActivity {
             return out.toString("UTF-8");
         } finally { c.disconnect(); }
     }
+
     void load(String searchQuery, String genreFilter, String sortMode, boolean applyCosine) {
         int mine = ++request;
         io.execute(() -> {
             try {
-                List found = AnimeNetwork.fetchAnime(searchQuery, genreFilter, sortMode);
+                List<JSONObject> found = AnimeNetwork.fetchAnime(searchQuery, genreFilter, sortMode);
                 runOnUiThread(() -> {
                     if (mine != request) return;
                     items.clear();
-                    List liked = dbToJson(dao.getFavorites());
+                    List<JSONObject> liked = dbToJson(dao.getFavorites());
                     liked.addAll(dbToJson(dao.getHistory()));
+
                     if (applyCosine && !liked.isEmpty()) {
                         items.addAll(Recommender.rank(liked, found));
                     } else {
                         items.addAll(found);
                     }
+
                     if (!items.isEmpty() && tab == 0) {
                         featuredAnime = items.get(0);
                         heroTitle.setText(featuredAnime.optString("title"));
@@ -435,6 +458,7 @@ public class MainActivity extends AppCompatActivity {
             }
         });
     }
+
     void open(JSONObject a) {
         if (a.has("uri")) {
             startActivity(new Intent(this, PlayerActivity.class).putExtra("uri", a.optString("uri")));
@@ -449,6 +473,7 @@ public class MainActivity extends AppCompatActivity {
         intent.putExtra("info", a.optString("info"));
         startActivity(intent);
     }
+
     void snap(Bitmap bmp) {
         if (bmp == null) return;
         toast("Scanning anime frame...");
@@ -478,5 +503,6 @@ public class MainActivity extends AppCompatActivity {
             } catch (Exception e) { toast("No match found. Try a clearer anime screenshot."); }
         });
     }
+
     void toast(String s) { runOnUiThread(() -> Toast.makeText(this, s, Toast.LENGTH_SHORT).show()); }
 }
