@@ -102,25 +102,25 @@ public class BotActivity extends AppCompatActivity {
     void askBot(String query) {
         addMsg(true, query, null);
         String lower = query.toLowerCase(Locale.ROOT);
+        String base = "https://" + "api.jikan.moe/v4/";
 
         if (lower.contains("snap") || lower.contains("screenshot") || lower.contains("photo")) {
             addMsg(false, "Kisi bhi anime scene ko pehchanne ke liye neeche navigation bar mein 'Snap' tab kholein aur gallery ya camera se screenshot upload karein!", null);
             return;
         }
 
-        String url = "https://jikan.moe";
-        if (lower.contains("action")) url = "https://jikan.moe";
-        else if (lower.contains("sad") || lower.contains("emotional") || lower.contains("drama")) url = "https://jikan.moe";
-        else if (lower.contains("comedy") || lower.contains("funny")) url = "https://jikan.moe";
-        else if (lower.contains("romance") || lower.contains("love")) url = "https://jikan.moe";
-        else if (lower.contains("fantasy")) url = "https://jikan.moe";
-        else if (lower.contains("short") || lower.contains("12")) url = "https://jikan.moe";
-        else url = "https://jikan.moe" + Uri.encode(query) + "&sfw=true&limit=4";
+        String url;
+        if (lower.contains("action")) url = base + "anime?genres=1&order_by=score&sort=desc&sfw=true&limit=4";
+        else if (lower.contains("sad") || lower.contains("emotional") || lower.contains("drama")) url = base + "anime?genres=8&order_by=score&sort=desc&sfw=true&limit=4";
+        else if (lower.contains("comedy") || lower.contains("funny")) url = base + "anime?genres=4&order_by=score&sort=desc&sfw=true&limit=4";
+        else if (lower.contains("romance") || lower.contains("love")) url = base + "anime?genres=22&order_by=score&sort=desc&sfw=true&limit=4";
+        else if (lower.contains("fantasy")) url = base + "anime?genres=10&order_by=score&sort=desc&sfw=true&limit=4";
+        else if (lower.contains("short") || lower.contains("12")) url = base + "top/anime?filter=bypopularity&sfw=true&limit=4";
+        else url = base + "anime?q=" + Uri.encode(query) + "&sfw=true&limit=4";
 
-        String finalUrl = url;
         io.execute(() -> {
             try {
-                JSONArray data = new JSONObject(MainActivity.read((HttpURLConnection) new URL(finalUrl).openConnection())).getJSONArray("data");
+                JSONArray data = new JSONObject(MainActivity.read((HttpURLConnection) new URL(url).openConnection())).getJSONArray("data");
                 if (data.length() == 0) {
                     addMsg(false, "Mujhe is query par koi anime nahi mila. Koi aur genre ya naam try karein!", null);
                     return;
@@ -131,14 +131,16 @@ public class BotActivity extends AppCompatActivity {
                     StringBuilder g = new StringBuilder();
                     JSONArray genres = d.getJSONArray("genres");
                     for (int j = 0; j < genres.length(); j++) g.append(genres.getJSONObject(j).getString("name")).append(' ');
-                    String info = "⭐ " + (d.isNull("score") ? "N/A" : d.getString("score")) + " • " + g;
+                    String score = d.isNull("score") ? "N/A" : d.getString("score");
+                    String info = "⭐ " + score + " • " + g;
                     JSONObject anime = MainActivity.make(
                             "id", d.getString("mal_id"),
                             "title", d.getString("title"),
                             "img", d.getJSONObject("images").getJSONObject("jpg").getString("image_url"),
                             "genres", g.toString(),
                             "synopsis", d.isNull("synopsis") ? "" : d.getString("synopsis"),
-                            "info", info
+                            "info", info,
+                            "score", score
                     );
                     addMsg(false, "🎬 " + d.getString("title") + "\n" + info + "\n👉 Tap to view & stream", anime);
                 }
@@ -147,4 +149,3 @@ public class BotActivity extends AppCompatActivity {
             }
         });
     }
-}
