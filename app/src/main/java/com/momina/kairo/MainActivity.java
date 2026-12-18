@@ -190,30 +190,16 @@ public class MainActivity extends AppCompatActivity {
         } finally { c.disconnect(); }
     }
 
-    void load(String url, boolean recommend) {
+    void load(String searchQuery, String genreFilter, String sortMode, boolean recommend) {
         int mine = ++request;
         io.execute(() -> {
             try {
-                JSONArray data = new JSONObject(read((HttpURLConnection) new URL(url).openConnection())).getJSONArray("data");
-                List<JSONObject> found = new ArrayList<>();
-                for (int i = 0; i < data.length(); i++) {
-                    JSONObject d = data.getJSONObject(i);
-                    StringBuilder g = new StringBuilder();
-                    JSONArray genres = d.getJSONArray("genres");
-                    for (int j = 0; j < genres.length(); j++) g.append(genres.getJSONObject(j).getString("name")).append("  ");
-                    String score = d.isNull("score") ? "N/A" : d.getString("score");
-                    JSONObject jpg = d.getJSONObject("images").getJSONObject("jpg");
-                    String imgUrl = jpg.has("large_image_url") ? jpg.getString("large_image_url") : jpg.getString("image_url");
-                    found.add(make("id", d.getString("mal_id"), "title", d.getString("title"),
-                            "img", imgUrl,
-                            "genres", g.toString().trim(), "synopsis", d.isNull("synopsis") ? "" : d.getString("synopsis"),
-                            "score", score, "info", "Rating: " + score + "  |  " + g.toString().trim()));
-                }
+                List<JSONObject> found = AnimeNetwork.fetchAnime(searchQuery, genreFilter, sortMode);
                 runOnUiThread(() -> {
                     if (mine != request) return;
                     items.clear();
                     if (recommend) {
-                        List liked = dbToJson(dao.getFavorites());
+                        List<JSONObject> liked = dbToJson(dao.getFavorites());
                         liked.addAll(dbToJson(dao.getHistory()));
                         items.addAll(Recommender.rank(liked, found));
                     } else {
@@ -222,14 +208,18 @@ public class MainActivity extends AppCompatActivity {
                             featuredAnime = found.get(0);
                             heroTitle.setText(featuredAnime.optString("title"));
                             heroGenres.setText(featuredAnime.optString("info"));
-                            Glide.with(MainActivity.this).load(featuredAnime.optString("img")).into(heroImg);
+                            String bannerUrl = featuredAnime.optString("banner", featuredAnime.optString("img"));
+                            Glide.with(MainActivity.this).load(bannerUrl).into(heroImg);
                         }
                     }
                     adapter.notifyDataSetChanged();
                 });
-            } catch (Exception e) { toast("Unable to fetch anime catalog. Retrying connection..."); }
+            } catch (Exception e) {
+                toast("Network error: " + e.getClass().getSimpleName());
+            }
         });
     }
+
     void open(JSONObject a) {
         if (a.has("uri")) {
             startActivity(new Intent(this, PlayerActivity.class).putExtra("uri", a.optString("uri")));

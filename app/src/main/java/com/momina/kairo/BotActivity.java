@@ -104,51 +104,37 @@ public class BotActivity extends AppCompatActivity {
     void askBot(String query) {
         addMsg(true, query, null);
         String lower = query.toLowerCase(Locale.ROOT);
-        String base = "https://" + "api.jikan.moe/v4/";
 
         if (lower.contains("snap") || lower.contains("screenshot") || lower.contains("image")) {
-            addMsg(false, "To identify an anime from a screenshot, open the Snap tab in the bottom navigation bar and upload an image from your gallery or camera.", null);
+            addMsg(false, "Open the Snap tab in the bottom navigation bar to upload a screenshot or take a photo to identify any anime scene.", null);
             return;
         }
 
-        String url;
-        if (lower.contains("action")) url = base + "anime?genres=1&order_by=score&sort=desc&sfw=true&limit=4";
-        else if (lower.contains("sad") || lower.contains("emotional") || lower.contains("drama")) url = base + "anime?genres=8&order_by=score&sort=desc&sfw=true&limit=4";
-        else if (lower.contains("comedy") || lower.contains("funny")) url = base + "anime?genres=4&order_by=score&sort=desc&sfw=true&limit=4";
-        else if (lower.contains("romance") || lower.contains("love")) url = base + "anime?genres=22&order_by=score&sort=desc&sfw=true&limit=4";
-        else if (lower.contains("fantasy")) url = base + "anime?genres=10&order_by=score&sort=desc&sfw=true&limit=4";
-        else if (lower.contains("short") || lower.contains("12")) url = base + "top/anime?filter=bypopularity&sfw=true&limit=4";
-        else url = base + "anime?q=" + Uri.encode(query) + "&sfw=true&limit=4";
+        String genre = null;
+        String search = null;
+        if (lower.contains("action")) genre = "Action";
+        else if (lower.contains("drama") || lower.contains("emotional") || lower.contains("sad")) genre = "Drama";
+        else if (lower.contains("comedy") || lower.contains("funny")) genre = "Comedy";
+        else if (lower.contains("romance") || lower.contains("love")) genre = "Romance";
+        else if (lower.contains("fantasy")) genre = "Fantasy";
+        else if (!lower.contains("short") && !lower.contains("12")) search = query;
 
+        String finalSearch = search;
+        String finalGenre = genre;
         io.execute(() -> {
             try {
-                JSONArray data = new JSONObject(MainActivity.read((HttpURLConnection) new URL(url).openConnection())).getJSONArray("data");
-                if (data.length() == 0) {
-                    addMsg(false, "No matching anime found for that query. Try another title or genre such as Action, Fantasy, or Romance.", null);
+                List<JSONObject> found = AnimeNetwork.fetchAnime(finalSearch, finalGenre, "SCORE");
+                if (found.isEmpty()) {
+                    addMsg(false, "No matching anime found. Try asking for Action, Fantasy, Romance, or a specific title.", null);
                     return;
                 }
-                addMsg(false, "Here are the top recommended anime series for you. Tap any card below to view details and stream:", null);
-                for (int i = 0; i < Math.min(data.length(), 4); i++) {
-                    JSONObject d = data.getJSONObject(i);
-                    StringBuilder g = new StringBuilder();
-                    JSONArray genres = d.getJSONArray("genres");
-                    for (int j = 0; j < genres.length(); j++) g.append(genres.getJSONObject(j).getString("name")).append("  ");
-                    String score = d.isNull("score") ? "N/A" : d.getString("score");
-                    String info = "Rating: " + score + "  |  " + g.toString().trim();
-                    JSONObject anime = MainActivity.make(
-                            "id", d.getString("mal_id"),
-                            "title", d.getString("title"),
-                            "img", d.getJSONObject("images").getJSONObject("jpg").getString("large_image_url"),
-                            "genres", g.toString(),
-                            "synopsis", d.isNull("synopsis") ? "" : d.getString("synopsis"),
-                            "info", info,
-                            "score", score
-                    );
-                    addMsg(false, d.getString("title") + "\n" + info + "\nTap to open series", anime);
+                addMsg(false, "Here are the top recommended series for you. Tap any card below to view details and stream:", null);
+                for (int i = 0; i < Math.min(found.size(), 4); i++) {
+                    JSONObject a = found.get(i);
+                    addMsg(false, a.optString("title") + "\n" + a.optString("info") + "\nTap to open series", a);
                 }
             } catch (Exception e) {
-                addMsg(false, "Unable to reach the anime catalog right now. Please try again in a moment.", null);
+                addMsg(false, "Unable to connect right now. Please try again.", null);
             }
         });
     }
-}
