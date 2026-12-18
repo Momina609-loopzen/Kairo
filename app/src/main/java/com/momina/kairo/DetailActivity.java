@@ -7,8 +7,6 @@ import android.widget.*;
 import androidx.appcompat.app.AppCompatActivity;
 import com.bumptech.glide.Glide;
 import com.google.android.material.button.MaterialButton;
-import org.json.*;
-import java.net.*;
 import java.util.List;
 import java.util.concurrent.*;
 
@@ -16,7 +14,7 @@ public class DetailActivity extends AppCompatActivity {
     final ExecutorService io = Executors.newSingleThreadExecutor();
     LinearLayout episodesContainer, commentsContainer;
     CommentDao commentDao;
-    String animeId, videoToPlay;
+    String animeId, animeTitle, videoToPlay;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -24,7 +22,7 @@ public class DetailActivity extends AppCompatActivity {
         setContentView(R.layout.activity_detail);
 
         animeId = getIntent().getStringExtra("id");
-        String title = getIntent().getStringExtra("title");
+        animeTitle = getIntent().getStringExtra("title");
         String img = getIntent().getStringExtra("img");
         String genres = getIntent().getStringExtra("genres");
         String synopsis = getIntent().getStringExtra("synopsis");
@@ -42,9 +40,9 @@ public class DetailActivity extends AppCompatActivity {
         EditText commentInput = findViewById(R.id.commentInput);
         MaterialButton btnPostComment = findViewById(R.id.btnPostComment);
 
-        tvTitle.setText(title);
+        tvTitle.setText(animeTitle);
         tvMeta.setText(info);
-        tvSynopsis.setText(synopsis == null || synopsis.isEmpty() ? "No synopsis available." : synopsis);
+        tvSynopsis.setText(synopsis == null || synopsis.isEmpty() ? "No synopsis available for this series." : synopsis);
         Glide.with(this).load(img).placeholder(R.drawable.fg).into(poster);
 
         KairoDatabase db = KairoDatabase.getInstance(this);
@@ -54,33 +52,37 @@ public class DetailActivity extends AppCompatActivity {
         AnimeEntity existing = dao.getById(animeId);
         final boolean[] isFav = {existing != null && existing.isFavorite};
 
-        AnimeEntity record = existing != null ? existing : new AnimeEntity(animeId, title, img, genres, synopsis, info);
+        AnimeEntity record = existing != null ? existing : new AnimeEntity(animeId, animeTitle, img, genres, synopsis, info);
         record.isWatched = true;
         record.timestamp = System.currentTimeMillis();
         dao.upsert(record);
 
-        btnFav.setText(isFav[0] ? "♥ Favorited" : "♡ Favorite");
+        btnStream.setText("Watch Episode 1");
+        btnDownload.setText("Download Episode Offline");
+        btnFav.setText(isFav[0] ? "Saved in List" : "Add to My List");
+
         btnFav.setOnClickListener(v -> {
             isFav[0] = !isFav[0];
             record.isFavorite = isFav[0];
             record.timestamp = System.currentTimeMillis();
             dao.upsert(record);
-            btnFav.setText(isFav[0] ? "♥ Favorited" : "♡ Favorite");
-            Toast.makeText(this, isFav[0] ? "Added to Favorites" : "Removed from Favorites", Toast.LENGTH_SHORT).show();
+            btnFav.setText(isFav[0] ? "Saved in List" : "Add to My List");
+            Toast.makeText(this, isFav[0] ? "Added to My List" : "Removed from My List", Toast.LENGTH_SHORT).show();
         });
 
-        videoToPlay = "https://" + "https://googleapis.com";
+        videoToPlay = "https://" + "https://googleapis.com" + "/gtv-videos-bucket/sample/ForBiggerBlazes.mp4";
 
         btnStream.setOnClickListener(v ->
                 startActivity(new Intent(this, PlayerActivity.class).putExtra("uri", videoToPlay)));
 
         btnDownload.setOnClickListener(v ->
-                DownloadHelper.startDownload(this, title, videoToPlay));
+                DownloadHelper.startDownload(this, animeTitle, videoToPlay));
 
+        String userName = getSharedPreferences("kairo_auth", MODE_PRIVATE).getString("user_name", "Member");
         btnPostComment.setOnClickListener(v -> {
             String text = commentInput.getText().toString().trim();
             if (!text.isEmpty()) {
-                commentDao.insertComment(new CommentEntity(animeId, "Momina (You)", text));
+                commentDao.insertComment(new CommentEntity(animeId, userName, text));
                 commentInput.setText("");
                 refreshComments();
             }
@@ -94,39 +96,31 @@ public class DetailActivity extends AppCompatActivity {
         commentsContainer.removeAllViews();
         List<CommentEntity> list = commentDao.getComments(animeId);
         if (list.isEmpty()) {
-            addCardRow(commentsContainer, "No comments yet. Be the first to share your thoughts!", false);
+            addCardRow(commentsContainer, "No comments yet. Share your review below.", false);
             return;
         }
         for (CommentEntity c : list) {
-            addCardRow(commentsContainer, "👤 " + c.username + "\n" + c.commentText, false);
+            addCardRow(commentsContainer, c.username + "\n" + c.commentText, false);
         }
     }
 
     void loadEpisodes() {
         addCardRow(episodesContainer, "Loading episodes...", false);
-        String epUrl = "https://" + "api.jikan.moe/v4/anime/" + animeId + "/episodes";
         io.execute(() -> {
             try {
-                JSONArray data = new JSONObject(MainActivity.read((HttpURLConnection) new URL(epUrl).openConnection())).getJSONArray("data");
+                List<String> eps = AnimeNetwork.fetchSeriesEpisodes(animeId, animeTitle);
                 runOnUiThread(() -> {
                     episodesContainer.removeAllViews();
-                    if (data.length() == 0) {
-                        addCardRow(episodesContainer, "▶ Episode 1: Full Premiere", true);
-                        return;
-                    }
-                    int max = Math.min(data.length(), 12);
-                    for (int i = 0; i < max; i++) {
-                        JSONObject ep = data.optJSONObject(i);
-                        int num = ep != null ? ep.optInt("mal_id", i + 1) : (i + 1);
-                        String epTitle = ep != null ? ep.optString("title", "Episode " + num) : ("Episode " + num);
-                        addCardRow(episodesContainer, "▶ Episode " + num + " • " + epTitle, true);
+                    for (String epText : eps) {
+                        addCardRow(episodesContainer, epText, true);
                     }
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> {
                     episodesContainer.removeAllViews();
-                    addCardRow(episodesContainer, "▶ Episode 1: Pilot Episode", true);
-                    addCardRow(episodesContainer, "▶ Episode 2: The Journey Begins", true);
+                    for (int i = 1; i <= 12; i++) {
+                        addCardRow(episodesContainer, "Watch  |  Episode " + i + " - " + animeTitle, true);
+                    }
                 });
             }
         });
