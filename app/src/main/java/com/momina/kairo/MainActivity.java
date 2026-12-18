@@ -18,7 +18,6 @@ import java.util.*;
 import java.util.concurrent.*;
 
 public class MainActivity extends AppCompatActivity {
-    static final String API = "https://" + "api.jikan.moe/v4/";
     final ExecutorService io = Executors.newSingleThreadExecutor();
     final List<JSONObject> items = new ArrayList<>();
     BaseAdapter adapter;
@@ -104,9 +103,9 @@ public class MainActivity extends AppCompatActivity {
             TextView chip = (TextView) genreRow.getChildAt(i);
             chip.setOnClickListener(v -> {
                 String tag = String.valueOf(chip.getTag());
-                if ("top".equals(tag)) load(API + "top/anime?sfw=true", false);
-                else if ("airing".equals(tag)) load(API + "top/anime?filter=airing&sfw=true", false);
-                else load(API + "anime?genres=" + tag + "&order_by=popularity&sfw=true", false);
+                if ("top".equals(tag)) load(null, null, "TRENDING", false);
+                else if ("airing".equals(tag)) load(null, null, "AIRING", false);
+                else load(null, chip.getText().toString(), "SCORE", false);
             });
         }
 
@@ -114,7 +113,7 @@ public class MainActivity extends AppCompatActivity {
         for (int i = 0; i < nav.getChildCount(); i++) { int n = i; nav.getChildAt(i).setOnClickListener(v -> show(n)); }
         search.setOnEditorActionListener((v, a, e) -> {
             String q = search.getText().toString().trim();
-            if (!q.isEmpty()) load(API + "anime?sfw=true&q=" + Uri.encode(q), false);
+            if (!q.isEmpty()) load(q, null, "SCORE", false);
             return true;
         });
         show(0);
@@ -143,10 +142,10 @@ public class MainActivity extends AppCompatActivity {
         chipScroll.setVisibility(t == 0 ? View.VISIBLE : View.GONE);
         heroCard.setVisibility(t == 0 ? View.VISIBLE : View.GONE);
         action.setVisibility(t >= 2 ? View.VISIBLE : View.GONE);
-        if (t == 0) load(API + "top/anime?sfw=true", false);
+        if (t == 0) load(null, null, "TRENDING", false);
         if (t == 1) {
             if (dao.getFavorites().isEmpty() && dao.getHistory().isEmpty()) toast("Open or favorite a series first to generate AI recommendations.");
-            else load(API + "top/anime?sfw=true", true);
+            else load(null, null, "SCORE", true);
         }
         if (t == 2) {
             action.setText("Upload Screenshot or Capture Frame");
@@ -219,7 +218,6 @@ public class MainActivity extends AppCompatActivity {
             }
         });
     }
-
     void open(JSONObject a) {
         if (a.has("uri")) {
             startActivity(new Intent(this, PlayerActivity.class).putExtra("uri", a.optString("uri")));

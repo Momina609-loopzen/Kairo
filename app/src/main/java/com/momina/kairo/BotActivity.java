@@ -2,14 +2,12 @@ package com.momina.kairo;
 
 import android.content.Intent;
 import android.graphics.Color;
-import android.net.Uri;
 import android.os.Bundle;
 import android.view.*;
 import android.widget.*;
 import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.material.button.MaterialButton;
 import org.json.*;
-import java.net.*;
 import java.util.*;
 import java.util.concurrent.*;
 
@@ -138,3 +136,4 @@ public class BotActivity extends AppCompatActivity {
             }
         });
     }
+}
