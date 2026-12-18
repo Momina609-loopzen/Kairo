@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<ScrollView xmlns:android="http://android.com"
+    xmlns:app="http://android.com"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#0F1016"
@@ -55,9 +55,12 @@
                 android:layout_width="0dp"
                 android:layout_height="50dp"
                 android:layout_weight="1"
-                android:text="▶ Watch Now"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:text="Watch Ep 1"
                 android:textAllCaps="false"
                 android:textColor="#FFFFFF"
+                android:textSize="14sp"
                 android:textStyle="bold"
                 app:backgroundTint="#7C4DFF"
                 app:cornerRadius="14dp" />
@@ -68,9 +71,12 @@
                 android:layout_height="50dp"
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
-                android:text="♡ Favorite"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:text="Add to My List"
                 android:textAllCaps="false"
                 android:textColor="#FFFFFF"
+                android:textSize="14sp"
                 android:textStyle="bold"
                 app:backgroundTint="#1E2030"
                 app:cornerRadius="14dp" />
@@ -81,7 +87,7 @@
             android:layout_width="match_parent"
             android:layout_height="46dp"
             android:layout_marginTop="10dp"
-            android:text="⬇ Download Episode Offline"
+            android:text="Download Episode Offline"
             android:textAllCaps="false"
             android:textColor="#E2E2EC"
             android:textStyle="bold"
@@ -108,21 +114,34 @@
             android:textColor="#B8B8C7"
             android:textSize="14sp" />
 
-        <!-- Episodes Section -->
+        <!-- Episodes Section with Batch Tabs -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="22dp"
-            android:text="Episodes (Tap to Stream)"
+            android:text="Episodes"
             android:textColor="#FFFFFF"
             android:textSize="16sp"
             android:textStyle="bold" />
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/batchTabsRow"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
 
         <LinearLayout
             android:id="@+id/episodesContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="10dp"
             android:orientation="vertical" />
 
         <!-- Comments Section -->
