@@ -69,7 +69,7 @@ public class SplashActivity extends AppCompatActivity {
         setContentView(root);
 
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
-            startActivity(new Intent(SplashActivity.this, MainActivity.class));
+            startActivity(new Intent(SplashActivity.this, LoginActivity.class));
             finish();
         }, 3000);
     }
