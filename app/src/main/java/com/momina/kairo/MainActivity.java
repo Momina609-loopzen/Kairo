@@ -18,7 +18,7 @@ import java.util.*;
 import java.util.concurrent.*;
 
 public class MainActivity extends AppCompatActivity {
-    static final String API = "https://jikan.moe";
+    static final String API = "https://" + "api.jikan.moe/v4/";
     final ExecutorService io = Executors.newSingleThreadExecutor();
     final List<JSONObject> items = new ArrayList<>();
     BaseAdapter adapter;
@@ -27,6 +27,7 @@ public class MainActivity extends AppCompatActivity {
     TextView title;
     EditText search;
     Button action;
+    View chipScroll;
     int tab = 0, request = 0;
 
     ActivityResultLauncher<String> gallery = registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
@@ -55,7 +56,12 @@ public class MainActivity extends AppCompatActivity {
         title = findViewById(R.id.title);
         search = findViewById(R.id.search);
         action = findViewById(R.id.action);
-        ListView list = findViewById(R.id.list);
+        chipScroll = findViewById(R.id.chipScroll);
+
+        findViewById(R.id.btnOpenBot).setOnClickListener(v ->
+                startActivity(new Intent(this, BotActivity.class)));
+
+        GridView list = findViewById(R.id.list);
         adapter = new BaseAdapter() {
             public int getCount() { return items.size(); }
             public Object getItem(int i) { return items.get(i); }
@@ -63,8 +69,10 @@ public class MainActivity extends AppCompatActivity {
             public View getView(int i, View v, ViewGroup parent) {
                 if (v == null) v = getLayoutInflater().inflate(R.layout.item, parent, false);
                 JSONObject a = items.get(i);
-                String info = a.has("match") ? "✨ " + a.optInt("match") + "% AI Match\n" + a.optString("info") : a.optString("info");
-                ((TextView) v.findViewById(R.id.txt)).setText(a.optString("title") + "\n" + info);
+                ((TextView) v.findViewById(R.id.txt)).setText(a.optString("title"));
+                TextView badge = v.findViewById(R.id.badge);
+                if (a.has("match")) badge.setText("✨ " + a.optInt("match") + "%");
+                else badge.setText("⭐ " + a.optString("score", "HD"));
                 Glide.with(MainActivity.this).load(a.optString("img")).placeholder(R.drawable.fg).into((ImageView) v.findViewById(R.id.img));
                 return v;
             }
@@ -79,6 +87,17 @@ public class MainActivity extends AppCompatActivity {
             show(4);
             return true;
         });
+
+        ViewGroup genreRow = findViewById(R.id.genreRow);
+        for (int i = 0; i < genreRow.getChildCount(); i++) {
+            TextView chip = (TextView) genreRow.getChildAt(i);
+            chip.setOnClickListener(v -> {
+                String tag = String.valueOf(chip.getTag());
+                if ("top".equals(tag)) load(API + "top/anime?filter=bypopularity&sfw=true", false);
+                else load(API + "anime?genres=" + tag + "&order_by=popularity&sfw=true", false);
+            });
+        }
+
         ViewGroup nav = findViewById(R.id.nav);
         for (int i = 0; i < nav.getChildCount(); i++) { int n = i; nav.getChildAt(i).setOnClickListener(v -> show(n)); }
         search.setOnEditorActionListener((v, a, e) -> {
@@ -97,7 +116,7 @@ public class MainActivity extends AppCompatActivity {
     List<JSONObject> dbToJson(List<AnimeEntity> entities) {
         List<JSONObject> out = new ArrayList<>();
         for (AnimeEntity e : entities) {
-            out.add(make("id", e.id, "title", e.title, "img", e.img, "genres", e.genres, "synopsis", e.synopsis, "info", e.info));
+            out.add(make("id", e.id, "title", e.title, "img", e.img, "genres", e.genres, "synopsis", e.synopsis, "info", e.info, "score", "Saved"));
         }
         return out;
     }
@@ -109,6 +128,7 @@ public class MainActivity extends AppCompatActivity {
         adapter.notifyDataSetChanged();
         title.setText(new String[]{"Kairo", "For You (AI)", "Snap to Anime", "Favorites & History", "Offline Videos"}[t]);
         search.setVisibility(t == 0 ? View.VISIBLE : View.GONE);
+        chipScroll.setVisibility(t == 0 ? View.VISIBLE : View.GONE);
         action.setVisibility(t >= 2 ? View.VISIBLE : View.GONE);
         if (t == 0) load(API + "top/anime?filter=bypopularity&sfw=true", false);
         if (t == 1) {
@@ -132,7 +152,7 @@ public class MainActivity extends AppCompatActivity {
             action.setText("+ Add Downloaded Video");
             action.setOnClickListener(v -> videoPicker.launch(new String[]{"video/*"}));
             int n = 1;
-            for (String u : videos()) items.add(make("uri", u, "title", "Offline Episode " + n++, "img", u, "info", "Saved Locally • Tap to Play"));
+            for (String u : videos()) items.add(make("uri", u, "title", "Offline Episode " + n++, "img", u, "score", "MP4", "info", "Saved Locally • Tap to Play"));
         }
         adapter.notifyDataSetChanged();
     }
@@ -166,10 +186,11 @@ public class MainActivity extends AppCompatActivity {
                     StringBuilder g = new StringBuilder();
                     JSONArray genres = d.getJSONArray("genres");
                     for (int j = 0; j < genres.length(); j++) g.append(genres.getJSONObject(j).getString("name")).append(' ');
+                    String score = d.isNull("score") ? "N/A" : d.getString("score");
                     found.add(make("id", d.getString("mal_id"), "title", d.getString("title"),
                             "img", d.getJSONObject("images").getJSONObject("jpg").getString("image_url"),
                             "genres", g.toString(), "synopsis", d.isNull("synopsis") ? "" : d.getString("synopsis"),
-                            "info", "⭐ " + (d.isNull("score") ? "N/A" : d.getString("score")) + " • " + g));
+                            "score", score, "info", "⭐ " + score + " • " + g));
                 }
                 runOnUiThread(() -> {
                     if (mine != request) return;
@@ -199,24 +220,25 @@ public class MainActivity extends AppCompatActivity {
         intent.putExtra("info", a.optString("info"));
         startActivity(intent);
     }
-
     void snap(Bitmap bmp) {
         if (bmp == null) return;
         toast("AI Scanning Frame...");
         int mine = ++request;
         io.execute(() -> {
             try {
-                HttpURLConnection c = (HttpURLConnection) new URL("https://trace.moe").openConnection();
+                String traceUrl = "https://" + "api.trace.moe/search?anilistInfo";
+                HttpURLConnection c = (HttpURLConnection) new URL(traceUrl).openConnection();
                 c.setDoOutput(true);
                 c.setRequestProperty("Content-Type", "image/jpeg");
                 try (OutputStream out = c.getOutputStream()) { bmp.compress(Bitmap.CompressFormat.JPEG, 85, out); }
                 JSONObject r = new JSONObject(read(c)).getJSONArray("result").getJSONObject(0);
                 JSONObject t = r.getJSONObject("anilist").getJSONObject("title");
                 int sec = r.optInt("from");
+                long sim = Math.round(r.getDouble("similarity") * 100);
                 String info = "Episode " + r.optString("episode", "?") + " at " + sec / 60 + ":" + String.format(Locale.ROOT, "%02d", sec % 60)
-                        + " • " + Math.round(r.getDouble("similarity") * 100) + "% Match";
+                        + " • " + sim + "% Match";
                 JSONObject found = make("title", t.optString("romaji"), "img", r.optString("image"), "info", info,
-                        "synopsis", "Matched scene from trace.moe computer vision engine.", "genres", "Anime Scene");
+                        "score", sim + "%", "synopsis", "Matched scene from trace.moe computer vision engine.", "genres", "Anime Scene");
                 found.put("id", "trace-" + t.optString("romaji"));
                 runOnUiThread(() -> {
                     if (mine != request) return;
@@ -227,6 +249,6 @@ public class MainActivity extends AppCompatActivity {
             } catch (Exception e) { toast("No result. Try a clearer anime screenshot."); }
         });
     }
-
     void toast(String s) { runOnUiThread(() -> Toast.makeText(this, s, Toast.LENGTH_SHORT).show()); }
 }
+
