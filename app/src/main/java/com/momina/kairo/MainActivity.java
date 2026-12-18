@@ -40,14 +40,6 @@ public class MainActivity extends AppCompatActivity {
         } catch (Exception e) { toast("Could not open selected image"); }
     });
     ActivityResultLauncher<Void> camera = registerForActivityResult(new ActivityResultContracts.TakePicturePreview(), this::snap);
-    ActivityResultLauncher<String[]> videoPicker = registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
-        if (uri == null) return;
-        getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        Set<String> set = videos();
-        set.add(uri.toString());
-        prefs.edit().putStringSet("videos", set).apply();
-        show(4);
-    });
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -80,77 +72,120 @@ public class MainActivity extends AppCompatActivity {
                 if (v == null) v = getLayoutInflater().inflate(R.layout.item, parent, false);
                 JSONObject a = items.get(i);
                 ((TextView) v.findViewById(R.id.txt)).setText(a.optString("title"));
+                ((TextView) v.findViewById(R.id.subTxt)).setText(a.optString("info"));
+
                 TextView badge = v.findViewById(R.id.badge);
-                if (a.has("match")) badge.setText(a.optInt("match") + "% Match");
-                else badge.setText("Rating " + a.optString("score", "HD"));
-                Glide.with(MainActivity.this).load(a.optString("img")).placeholder(R.drawable.fg).into((ImageView) v.findViewById(R.id.img));
+                if (a.has("match") && a.optInt("match") > 0) {
+                    badge.setText(a.optInt("match") + "% Match");
+                } else {
+                    badge.setText("Rating " + a.optString("score", "HD"));
+                }
+
+                String banner = a.optString("banner", a.optString("img"));
+                String poster = a.optString("img");
+                Glide.with(MainActivity.this).load(banner).placeholder(R.drawable.fg).into((ImageView) v.findViewById(R.id.img));
+                Glide.with(MainActivity.this).load(poster).placeholder(R.drawable.fg).into((ImageView) v.findViewById(R.id.avatarImg));
                 return v;
             }
         };
         list.setAdapter(adapter);
         list.setOnItemClickListener((p, v, i, id) -> open(items.get(i)));
-        list.setOnItemLongClickListener((p, v, i, id) -> {
-            if (tab != 4) return false;
-            Set<String> set = videos();
-            set.remove(items.get(i).optString("uri"));
-            prefs.edit().putStringSet("videos", set).apply();
-            show(4);
-            return true;
-        });
 
         ViewGroup genreRow = findViewById(R.id.genreRow);
         for (int i = 0; i < genreRow.getChildCount(); i++) {
+            int idx = i;
             TextView chip = (TextView) genreRow.getChildAt(i);
             chip.setOnClickListener(v -> {
+                highlightChips(genreRow, idx);
                 String tag = String.valueOf(chip.getTag());
-                if ("top".equals(tag)) load(null, null, "TRENDING", false);
+                if ("top".equals(tag)) load(null, null, "TRENDING", true);
                 else if ("airing".equals(tag)) load(null, null, "AIRING", false);
                 else load(null, chip.getText().toString(), "SCORE", false);
             });
         }
 
         ViewGroup nav = findViewById(R.id.nav);
-        for (int i = 0; i < nav.getChildCount(); i++) { int n = i; nav.getChildAt(i).setOnClickListener(v -> show(n)); }
+        for (int i = 0; i < nav.getChildCount(); i++) {
+            int n = i;
+            nav.getChildAt(i).setOnClickListener(v -> show(n));
+        }
+
         search.setOnEditorActionListener((v, a, e) -> {
             String q = search.getText().toString().trim();
             if (!q.isEmpty()) load(q, null, "SCORE", false);
             return true;
         });
+
         show(0);
+    }
+
+    void highlightChips(ViewGroup row, int activeIndex) {
+        for (int i = 0; i < row.getChildCount(); i++) {
+            TextView c = (TextView) row.getChildAt(i);
+            if (i == activeIndex) {
+                c.setBackgroundResource(R.drawable.badge_rating);
+                c.setTextColor(Color.WHITE);
+            } else {
+                c.setBackgroundResource(R.drawable.bg);
+                c.setTextColor(Color.parseColor("#C5C5D2"));
+            }
+        }
     }
 
     @Override protected void onResume() {
         super.onResume();
-        if (tab == 3) show(3);
+        if (tab == 0) load(null, null, "TRENDING", true);
+        else if (tab == 3) show(3);
     }
 
     List<JSONObject> dbToJson(List<AnimeEntity> entities) {
         List<JSONObject> out = new ArrayList<>();
         for (AnimeEntity e : entities) {
-            out.add(make("id", e.id, "title", e.title, "img", e.img, "genres", e.genres, "synopsis", e.synopsis, "info", e.info, "score", "Saved"));
+            out.add(make("id", e.id, "title", e.title, "img", e.img, "banner", e.img, "genres", e.genres, "synopsis", e.synopsis, "info", e.info, "score", "Saved"));
         }
         return out;
     }
 
     void show(int t) {
+        if (t == 4) {
+            startActivity(new Intent(this, ProfileActivity.class));
+            return;
+        }
         tab = t;
+        ViewGroup nav = findViewById(R.id.nav);
+        for (int i = 0; i < nav.getChildCount(); i++) {
+            TextView item = (TextView) nav.getChildAt(i);
+            item.setTextColor(i == t ? Color.parseColor("#BB86FC") : Color.parseColor("#C5C5D2"));
+        }
+
         request++;
         items.clear();
         adapter.notifyDataSetChanged();
-        title.setText(new String[]{"KAIRO", "For You", "Snap to Anime", "My List & History", "Offline Videos"}[t]);
+        title.setText(new String[]{"KAIRO", "For You", "Snap to Anime", "Watchlist & History", "Profile"}[t]);
         search.setVisibility(t == 0 ? View.VISIBLE : View.GONE);
         chipScroll.setVisibility(t == 0 ? View.VISIBLE : View.GONE);
         heroCard.setVisibility(t == 0 ? View.VISIBLE : View.GONE);
-        action.setVisibility(t >= 2 ? View.VISIBLE : View.GONE);
-        if (t == 0) load(null, null, "TRENDING", false);
+        action.setVisibility(t == 2 || t == 3 ? View.VISIBLE : View.GONE);
+
+        if (t == 0) {
+            highlightChips(findViewById(R.id.genreRow), 0);
+            load(null, null, "TRENDING", true);
+        }
         if (t == 1) {
-            if (dao.getFavorites().isEmpty() && dao.getHistory().isEmpty()) toast("Open or favorite a series first to generate AI recommendations.");
-            else load(null, null, "SCORE", true);
+            if (dao.getFavorites().isEmpty() && dao.getHistory().isEmpty()) {
+                toast("Watch or favorite a series first to personalize your Cosine Similarity feed.");
+                load(null, null, "SCORE", false);
+            } else {
+                load(null, null, "SCORE", true);
+            }
         }
         if (t == 2) {
             action.setText("Upload Screenshot or Capture Frame");
             action.setOnClickListener(v -> new AlertDialog.Builder(this)
-                    .setItems(new String[]{"Gallery", "Camera"}, (d, i) -> { if (i == 0) gallery.launch("image/*"); else camera.launch(null); }).show());
+                    .setItems(new String[]{"Gallery", "Camera"}, (d, i) -> {
+                        if (i == 0) gallery.launch("image/*");
+                        else camera.launch(null);
+                    }).show());
         }
         if (t == 3) {
             action.setText("Clear Watch History");
@@ -160,16 +195,8 @@ public class MainActivity extends AppCompatActivity {
             for (JSONObject a : dbToJson(dao.getFavorites())) all.put(a.optString("id"), a);
             items.addAll(all.values());
         }
-        if (t == 4) {
-            action.setText("Import Downloaded Video");
-            action.setOnClickListener(v -> videoPicker.launch(new String[]{"video/*"}));
-            int n = 1;
-            for (String u : videos()) items.add(make("uri", u, "title", "Offline Episode " + n++, "img", u, "score", "MP4", "info", "Saved Locally"));
-        }
         adapter.notifyDataSetChanged();
     }
-
-    Set<String> videos() { return new HashSet<>(prefs.getStringSet("videos", new HashSet<>())); }
 
     static JSONObject make(String... kv) {
         JSONObject o = new JSONObject();
@@ -189,7 +216,7 @@ public class MainActivity extends AppCompatActivity {
         } finally { c.disconnect(); }
     }
 
-    void load(String searchQuery, String genreFilter, String sortMode, boolean recommend) {
+    void load(String searchQuery, String genreFilter, String sortMode, boolean applyCosine) {
         int mine = ++request;
         io.execute(() -> {
             try {
@@ -197,24 +224,26 @@ public class MainActivity extends AppCompatActivity {
                 runOnUiThread(() -> {
                     if (mine != request) return;
                     items.clear();
-                    if (recommend) {
-                        List<JSONObject> liked = dbToJson(dao.getFavorites());
-                        liked.addAll(dbToJson(dao.getHistory()));
+                    List<JSONObject> liked = dbToJson(dao.getFavorites());
+                    liked.addAll(dbToJson(dao.getHistory()));
+
+                    if (applyCosine && !liked.isEmpty()) {
                         items.addAll(Recommender.rank(liked, found));
                     } else {
                         items.addAll(found);
-                        if (!found.isEmpty() && tab == 0) {
-                            featuredAnime = found.get(0);
-                            heroTitle.setText(featuredAnime.optString("title"));
-                            heroGenres.setText(featuredAnime.optString("info"));
-                            String bannerUrl = featuredAnime.optString("banner", featuredAnime.optString("img"));
-                            Glide.with(MainActivity.this).load(bannerUrl).into(heroImg);
-                        }
+                    }
+
+                    if (!items.isEmpty() && tab == 0) {
+                        featuredAnime = items.get(0);
+                        heroTitle.setText(featuredAnime.optString("title"));
+                        heroGenres.setText(featuredAnime.optString("info"));
+                        String bannerUrl = featuredAnime.optString("banner", featuredAnime.optString("img"));
+                        Glide.with(MainActivity.this).load(bannerUrl).into(heroImg);
                     }
                     adapter.notifyDataSetChanged();
                 });
             } catch (Exception e) {
-                toast("Network error: " + e.getClass().getSimpleName());
+                toast("Unable to load catalog. Please check your connection.");
             }
         });
     }
@@ -249,7 +278,7 @@ public class MainActivity extends AppCompatActivity {
                 long sim = Math.round(r.getDouble("similarity") * 100);
                 String info = "Episode " + r.optString("episode", "?") + " at " + sec / 60 + ":" + String.format(Locale.ROOT, "%02d", sec % 60)
                         + "  |  " + sim + "% Match";
-                JSONObject found = make("title", t.optString("romaji"), "img", r.optString("image"), "info", info,
+                JSONObject found = make("title", t.optString("romaji"), "img", r.optString("image"), "banner", r.optString("image"), "info", info,
                         "score", sim + "%", "synopsis", "Identified via trace.moe visual recognition engine.", "genres", "Anime Scene");
                 found.put("id", "trace-" + t.optString("romaji"));
                 runOnUiThread(() -> {
