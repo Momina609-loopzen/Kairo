@@ -41,11 +41,6 @@ public class LoginActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         prefs = getSharedPreferences("kairo_auth", MODE_PRIVATE);
 
-        if (prefs.getBoolean("logged_in", false)) {
-            goHome();
-            return;
-        }
-
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(Color.parseColor("#0B0C10"));
         scroll.setFillViewport(true);
@@ -64,7 +59,7 @@ public class LoginActivity extends AppCompatActivity {
         root.addView(brand);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("Sign in to sync your watchlist and recommendations");
+        subtitle.setText("Sign in to access your anime watchlist and AI feed");
         subtitle.setTextColor(Color.parseColor("#9E9EB3"));
         subtitle.setTextSize(13f);
         subtitle.setGravity(Gravity.CENTER);
@@ -105,7 +100,7 @@ public class LoginActivity extends AppCompatActivity {
             btnPrimary.setText(isSignUpMode ? "Create Account" : "Sign In");
             subtitle.setText(isSignUpMode
                     ? "Create your Kairo account to track anime series"
-                    : "Sign in to sync your watchlist and recommendations");
+                    : "Sign in to access your anime watchlist and AI feed");
             tvToggle.setText(isSignUpMode
                     ? "Already have an account? Sign In"
                     : "Don't have an account? Create Account");
@@ -201,15 +196,10 @@ public class LoginActivity extends AppCompatActivity {
 
     private void completeLogin(String name, String email, String method) {
         prefs.edit()
-                .putBoolean("logged_in", true)
                 .putString("user_name", name)
                 .putString("user_email", email)
                 .putString("auth_method", method)
                 .apply();
-        goHome();
-    }
-
-    private void goHome() {
         startActivity(new Intent(this, MainActivity.class));
         finish();
     }
