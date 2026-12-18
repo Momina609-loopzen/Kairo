@@ -24,10 +24,12 @@ public class MainActivity extends AppCompatActivity {
     BaseAdapter adapter;
     SharedPreferences prefs;
     AnimeDao dao;
-    TextView title;
+    TextView title, heroTitle, heroGenres;
+    ImageView heroImg;
+    View heroCard, chipScroll;
     EditText search;
     Button action;
-    View chipScroll;
+    JSONObject featuredAnime;
     int tab = 0, request = 0;
 
     ActivityResultLauncher<String> gallery = registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
@@ -36,7 +38,7 @@ public class MainActivity extends AppCompatActivity {
             BitmapFactory.Options o = new BitmapFactory.Options();
             o.inSampleSize = 2;
             snap(BitmapFactory.decodeStream(in, null, o));
-        } catch (Exception e) { toast("Could not open that image"); }
+        } catch (Exception e) { toast("Could not open selected image"); }
     });
     ActivityResultLauncher<Void> camera = registerForActivityResult(new ActivityResultContracts.TakePicturePreview(), this::snap);
     ActivityResultLauncher<String[]> videoPicker = registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
@@ -53,13 +55,22 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
         prefs = getSharedPreferences("kairo", MODE_PRIVATE);
         dao = KairoDatabase.getInstance(this).animeDao();
+
         title = findViewById(R.id.title);
         search = findViewById(R.id.search);
         action = findViewById(R.id.action);
         chipScroll = findViewById(R.id.chipScroll);
+        heroCard = findViewById(R.id.heroCard);
+        heroImg = findViewById(R.id.heroImg);
+        heroTitle = findViewById(R.id.heroTitle);
+        heroGenres = findViewById(R.id.heroGenres);
 
         findViewById(R.id.btnOpenBot).setOnClickListener(v ->
                 startActivity(new Intent(this, BotActivity.class)));
+
+        findViewById(R.id.btnHeroWatch).setOnClickListener(v -> {
+            if (featuredAnime != null) open(featuredAnime);
+        });
 
         GridView list = findViewById(R.id.list);
         adapter = new BaseAdapter() {
@@ -71,8 +82,8 @@ public class MainActivity extends AppCompatActivity {
                 JSONObject a = items.get(i);
                 ((TextView) v.findViewById(R.id.txt)).setText(a.optString("title"));
                 TextView badge = v.findViewById(R.id.badge);
-                if (a.has("match")) badge.setText("✨ " + a.optInt("match") + "%");
-                else badge.setText("⭐ " + a.optString("score", "HD"));
+                if (a.has("match")) badge.setText(a.optInt("match") + "% Match");
+                else badge.setText("Rating " + a.optString("score", "HD"));
                 Glide.with(MainActivity.this).load(a.optString("img")).placeholder(R.drawable.fg).into((ImageView) v.findViewById(R.id.img));
                 return v;
             }
@@ -93,7 +104,8 @@ public class MainActivity extends AppCompatActivity {
             TextView chip = (TextView) genreRow.getChildAt(i);
             chip.setOnClickListener(v -> {
                 String tag = String.valueOf(chip.getTag());
-                if ("top".equals(tag)) load(API + "top/anime?filter=bypopularity&sfw=true", false);
+                if ("top".equals(tag)) load(API + "top/anime?sfw=true", false);
+                else if ("airing".equals(tag)) load(API + "top/anime?filter=airing&sfw=true", false);
                 else load(API + "anime?genres=" + tag + "&order_by=popularity&sfw=true", false);
             });
         }
@@ -126,17 +138,18 @@ public class MainActivity extends AppCompatActivity {
         request++;
         items.clear();
         adapter.notifyDataSetChanged();
-        title.setText(new String[]{"Kairo", "For You (AI)", "Snap to Anime", "Favorites & History", "Offline Videos"}[t]);
+        title.setText(new String[]{"KAIRO", "For You", "Snap to Anime", "My List & History", "Offline Videos"}[t]);
         search.setVisibility(t == 0 ? View.VISIBLE : View.GONE);
         chipScroll.setVisibility(t == 0 ? View.VISIBLE : View.GONE);
+        heroCard.setVisibility(t == 0 ? View.VISIBLE : View.GONE);
         action.setVisibility(t >= 2 ? View.VISIBLE : View.GONE);
-        if (t == 0) load(API + "top/anime?filter=bypopularity&sfw=true", false);
+        if (t == 0) load(API + "top/anime?sfw=true", false);
         if (t == 1) {
-            if (dao.getFavorites().isEmpty() && dao.getHistory().isEmpty()) toast("Open or favorite some anime first!");
+            if (dao.getFavorites().isEmpty() && dao.getHistory().isEmpty()) toast("Open or favorite a series first to generate AI recommendations.");
             else load(API + "top/anime?sfw=true", true);
         }
         if (t == 2) {
-            action.setText("📷 Choose Screenshot or Take Photo");
+            action.setText("Upload Screenshot or Capture Frame");
             action.setOnClickListener(v -> new AlertDialog.Builder(this)
                     .setItems(new String[]{"Gallery", "Camera"}, (d, i) -> { if (i == 0) gallery.launch("image/*"); else camera.launch(null); }).show());
         }
@@ -149,10 +162,10 @@ public class MainActivity extends AppCompatActivity {
             items.addAll(all.values());
         }
         if (t == 4) {
-            action.setText("+ Add Downloaded Video");
+            action.setText("Import Downloaded Video");
             action.setOnClickListener(v -> videoPicker.launch(new String[]{"video/*"}));
             int n = 1;
-            for (String u : videos()) items.add(make("uri", u, "title", "Offline Episode " + n++, "img", u, "score", "MP4", "info", "Saved Locally • Tap to Play"));
+            for (String u : videos()) items.add(make("uri", u, "title", "Offline Episode " + n++, "img", u, "score", "MP4", "info", "Saved Locally"));
         }
         adapter.notifyDataSetChanged();
     }
@@ -166,6 +179,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     static String read(HttpURLConnection c) throws IOException {
+        c.setRequestProperty("User-Agent", "KairoAnimeApp/1.0 (Android)");
+        c.setRequestProperty("Accept", "application/json");
         c.setConnectTimeout(15000);
         c.setReadTimeout(30000);
         try (InputStream in = c.getInputStream(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
@@ -185,27 +200,36 @@ public class MainActivity extends AppCompatActivity {
                     JSONObject d = data.getJSONObject(i);
                     StringBuilder g = new StringBuilder();
                     JSONArray genres = d.getJSONArray("genres");
-                    for (int j = 0; j < genres.length(); j++) g.append(genres.getJSONObject(j).getString("name")).append(' ');
+                    for (int j = 0; j < genres.length(); j++) g.append(genres.getJSONObject(j).getString("name")).append("  ");
                     String score = d.isNull("score") ? "N/A" : d.getString("score");
+                    JSONObject jpg = d.getJSONObject("images").getJSONObject("jpg");
+                    String imgUrl = jpg.has("large_image_url") ? jpg.getString("large_image_url") : jpg.getString("image_url");
                     found.add(make("id", d.getString("mal_id"), "title", d.getString("title"),
-                            "img", d.getJSONObject("images").getJSONObject("jpg").getString("image_url"),
-                            "genres", g.toString(), "synopsis", d.isNull("synopsis") ? "" : d.getString("synopsis"),
-                            "score", score, "info", "⭐ " + score + " • " + g));
+                            "img", imgUrl,
+                            "genres", g.toString().trim(), "synopsis", d.isNull("synopsis") ? "" : d.getString("synopsis"),
+                            "score", score, "info", "Rating: " + score + "  |  " + g.toString().trim()));
                 }
                 runOnUiThread(() -> {
                     if (mine != request) return;
                     items.clear();
                     if (recommend) {
-                        List<JSONObject> liked = dbToJson(dao.getFavorites());
+                        List liked = dbToJson(dao.getFavorites());
                         liked.addAll(dbToJson(dao.getHistory()));
                         items.addAll(Recommender.rank(liked, found));
-                    } else items.addAll(found);
+                    } else {
+                        items.addAll(found);
+                        if (!found.isEmpty() && tab == 0) {
+                            featuredAnime = found.get(0);
+                            heroTitle.setText(featuredAnime.optString("title"));
+                            heroGenres.setText(featuredAnime.optString("info"));
+                            Glide.with(MainActivity.this).load(featuredAnime.optString("img")).into(heroImg);
+                        }
+                    }
                     adapter.notifyDataSetChanged();
                 });
-            } catch (Exception e) { toast("Could not load. Check internet and try again."); }
+            } catch (Exception e) { toast("Unable to fetch anime catalog. Retrying connection..."); }
         });
     }
-
     void open(JSONObject a) {
         if (a.has("uri")) {
             startActivity(new Intent(this, PlayerActivity.class).putExtra("uri", a.optString("uri")));
@@ -222,7 +246,7 @@ public class MainActivity extends AppCompatActivity {
     }
     void snap(Bitmap bmp) {
         if (bmp == null) return;
-        toast("AI Scanning Frame...");
+        toast("Scanning anime frame...");
         int mine = ++request;
         io.execute(() -> {
             try {
@@ -236,9 +260,9 @@ public class MainActivity extends AppCompatActivity {
                 int sec = r.optInt("from");
                 long sim = Math.round(r.getDouble("similarity") * 100);
                 String info = "Episode " + r.optString("episode", "?") + " at " + sec / 60 + ":" + String.format(Locale.ROOT, "%02d", sec % 60)
-                        + " • " + sim + "% Match";
+                        + "  |  " + sim + "% Match";
                 JSONObject found = make("title", t.optString("romaji"), "img", r.optString("image"), "info", info,
-                        "score", sim + "%", "synopsis", "Matched scene from trace.moe computer vision engine.", "genres", "Anime Scene");
+                        "score", sim + "%", "synopsis", "Identified via trace.moe visual recognition engine.", "genres", "Anime Scene");
                 found.put("id", "trace-" + t.optString("romaji"));
                 runOnUiThread(() -> {
                     if (mine != request) return;
@@ -246,9 +270,8 @@ public class MainActivity extends AppCompatActivity {
                     items.add(found);
                     adapter.notifyDataSetChanged();
                 });
-            } catch (Exception e) { toast("No result. Try a clearer anime screenshot."); }
+            } catch (Exception e) { toast("No match found. Try a clearer anime screenshot."); }
         });
     }
     void toast(String s) { runOnUiThread(() -> Toast.makeText(this, s, Toast.LENGTH_SHORT).show()); }
 }
-

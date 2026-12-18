@@ -42,11 +42,11 @@ public class BotActivity extends AppCompatActivity {
                 TextView tv = new TextView(BotActivity.this);
                 tv.setText(m.optString("text"));
                 tv.setTextColor(Color.WHITE);
-                tv.setTextSize(14f);
-                tv.setPadding(36, 26, 36, 26);
+                tv.setTextSize(13.5f);
+                tv.setPadding(34, 24, 34, 24);
                 tv.setBackgroundResource(R.drawable.bg);
                 if (isUser) tv.getBackground().setTint(Color.parseColor("#7C4DFF"));
-                else tv.getBackground().setTint(Color.parseColor("#1A1C29"));
+                else tv.getBackground().setTint(Color.parseColor("#181A24"));
 
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -71,8 +71,10 @@ public class BotActivity extends AppCompatActivity {
         });
 
         ViewGroup chips = findViewById(R.id.botChips);
+        String[] cleanLabels = {"Best Action Anime", "Emotional Drama", "Top Comedy", "Short 12-Episode Series"};
         for (int i = 0; i < chips.getChildCount(); i++) {
             TextView chip = (TextView) chips.getChildAt(i);
+            if (i < cleanLabels.length) chip.setText(cleanLabels[i]);
             chip.setOnClickListener(v -> askBot(chip.getText().toString()));
         }
 
@@ -84,7 +86,7 @@ public class BotActivity extends AppCompatActivity {
             }
         });
 
-        addMsg(false, "Hi! Main Kairo AI hoon 🤖\nMujh se kisi bhi mood, genre, ya anime ke baare mein poochein—main live recommendations la kar doonga!", null);
+        addMsg(false, "Hello! I am Kairo AI Assistant.\nAsk me for anime recommendations by genre, mood, or title, and I will fetch live series from the catalog for you.", null);
     }
 
     void addMsg(boolean user, String text, JSONObject anime) {
@@ -104,8 +106,8 @@ public class BotActivity extends AppCompatActivity {
         String lower = query.toLowerCase(Locale.ROOT);
         String base = "https://" + "api.jikan.moe/v4/";
 
-        if (lower.contains("snap") || lower.contains("screenshot") || lower.contains("photo")) {
-            addMsg(false, "Kisi bhi anime scene ko pehchanne ke liye neeche navigation bar mein 'Snap' tab kholein aur gallery ya camera se screenshot upload karein!", null);
+        if (lower.contains("snap") || lower.contains("screenshot") || lower.contains("image")) {
+            addMsg(false, "To identify an anime from a screenshot, open the Snap tab in the bottom navigation bar and upload an image from your gallery or camera.", null);
             return;
         }
 
@@ -122,30 +124,30 @@ public class BotActivity extends AppCompatActivity {
             try {
                 JSONArray data = new JSONObject(MainActivity.read((HttpURLConnection) new URL(url).openConnection())).getJSONArray("data");
                 if (data.length() == 0) {
-                    addMsg(false, "Mujhe is query par koi anime nahi mila. Koi aur genre ya naam try karein!", null);
+                    addMsg(false, "No matching anime found for that query. Try another title or genre such as Action, Fantasy, or Romance.", null);
                     return;
                 }
-                addMsg(false, "Yeh rahe aapke liye top AI picks (kisi bhi card par tap karke open karein):", null);
+                addMsg(false, "Here are the top recommended anime series for you. Tap any card below to view details and stream:", null);
                 for (int i = 0; i < Math.min(data.length(), 4); i++) {
                     JSONObject d = data.getJSONObject(i);
                     StringBuilder g = new StringBuilder();
                     JSONArray genres = d.getJSONArray("genres");
-                    for (int j = 0; j < genres.length(); j++) g.append(genres.getJSONObject(j).getString("name")).append(' ');
+                    for (int j = 0; j < genres.length(); j++) g.append(genres.getJSONObject(j).getString("name")).append("  ");
                     String score = d.isNull("score") ? "N/A" : d.getString("score");
-                    String info = "⭐ " + score + " • " + g;
+                    String info = "Rating: " + score + "  |  " + g.toString().trim();
                     JSONObject anime = MainActivity.make(
                             "id", d.getString("mal_id"),
                             "title", d.getString("title"),
-                            "img", d.getJSONObject("images").getJSONObject("jpg").getString("image_url"),
+                            "img", d.getJSONObject("images").getJSONObject("jpg").getString("large_image_url"),
                             "genres", g.toString(),
                             "synopsis", d.isNull("synopsis") ? "" : d.getString("synopsis"),
                             "info", info,
                             "score", score
                     );
-                    addMsg(false, "🎬 " + d.getString("title") + "\n" + info + "\n👉 Tap to view & stream", anime);
+                    addMsg(false, d.getString("title") + "\n" + info + "\nTap to open series", anime);
                 }
             } catch (Exception e) {
-                addMsg(false, "Internet connection check karein aur dobara poochein!", null);
+                addMsg(false, "Unable to reach the anime catalog right now. Please try again in a moment.", null);
             }
         });
     }
