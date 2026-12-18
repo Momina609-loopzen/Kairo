@@ -1,33 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://android.com"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0F1016"
+    android:background="#0B0C10"
     android:gravity="center"
     android:orientation="vertical"
-    android:padding="24dp">
-
-    <ImageView
-        android:layout_width="110dp"
-        android:layout_height="110dp"
-        android:src="@drawable/fg" />
+    android:padding="32dp">
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="18dp"
-        android:letterSpacing="0.08"
+        android:letterSpacing="0.16"
         android:text="KAIRO"
         android:textColor="#FFFFFF"
-        android:textSize="34sp"
+        android:textSize="40sp"
         android:textStyle="bold" />
+
+    <View
+        android:layout_width="56dp"
+        android:layout_height="3dp"
+        android:layout_marginTop="14dp"
+        android:background="#7C4DFF" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="28dp"
+        android:gravity="center"
+        android:lineSpacingExtra="6dp"
+        android:text="&quot;If you don't take risks, you can't create a future.&quot;"
+        android:textColor="#E2E2EC"
+        android:textSize="15sp"
+        android:textStyle="italic" />
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:text="AI-Powered Anime Streaming &amp; Discovery"
+        android:layout_marginTop="10dp"
+        android:text="— Monkey D. Luffy"
         android:textColor="#BB86FC"
-        android:textSize="13sp" />
+        android:textSize="13sp"
+        android:textStyle="bold" />
 
 </LinearLayout>
