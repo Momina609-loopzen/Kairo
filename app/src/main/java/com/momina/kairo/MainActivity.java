@@ -2,11 +2,14 @@ package com.momina.kairo;
 
 import android.content.*;
 import android.graphics.*;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.*;
 import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.*;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -26,14 +29,11 @@ public class MainActivity extends AppCompatActivity {
     SharedPreferences prefs;
     AnimeDao dao;
 
-    TextView title, heroTitle, heroGenres;
-    ImageView heroImg;
-    FrameLayout heroCard;
+    TextView title;
     HorizontalScrollView chipScroll;
-    LinearLayout genreRow, navRow;
+    LinearLayout genreRow, navRow, searchBox;
     EditText search;
     Button action;
-    JSONObject featuredAnime;
     int tab = 0, request = 0;
 
     ActivityResultLauncher<String> gallery = registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
@@ -56,144 +56,109 @@ public class MainActivity extends AppCompatActivity {
         root.setBackgroundColor(Color.parseColor("#0B0C10"));
         root.setOrientation(LinearLayout.VERTICAL);
 
-        // 1. Top Header Bar
+        // 1. Compact YouTube-Style Top Bar (Logo + KAIRO | Gemini AI Icon + Search Icon)
         LinearLayout topBar = new LinearLayout(this);
         topBar.setOrientation(LinearLayout.HORIZONTAL);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
-        topBar.setPadding(44, 36, 44, 20);
+        topBar.setPadding(36, 26, 36, 16);
+
+        ImageView appLogo = new ImageView(this);
+        appLogo.setImageResource(R.mipmap.ic_launcher);
+        LinearLayout.LayoutParams logoLp = new LinearLayout.LayoutParams(76, 76);
+        logoLp.setMargins(0, 0, 20, 0);
+        topBar.addView(appLogo, logoLp);
 
         title = new TextView(this);
         title.setText("KAIRO");
         title.setTextColor(Color.WHITE);
-        title.setTextSize(22f);
+        title.setTextSize(20f);
         title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setLetterSpacing(0.06f);
+        title.setLetterSpacing(0.05f);
         topBar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView btnBot = new TextView(this);
-        btnBot.setText("AI Assistant");
-        btnBot.setTextColor(Color.parseColor("#BB86FC"));
-        btnBot.setTextSize(12f);
-        btnBot.setTypeface(Typeface.DEFAULT_BOLD);
-        btnBot.setPadding(34, 18, 34, 18);
-        btnBot.setBackground(roundBox("#161822", "#7C4DFF", 20f));
+        // Gemini-style 4-point Sparkle Icon Button
+        ImageView btnBot = new ImageView(this);
+        btnBot.setImageDrawable(drawVectorIcon("gemini", Color.parseColor("#BB86FC")));
+        btnBot.setPadding(20, 20, 20, 20);
+        btnBot.setBackground(roundBox("#161822", "#2A2D3E", 50f));
+        LinearLayout.LayoutParams botLp = new LinearLayout.LayoutParams(88, 88);
+        botLp.setMargins(0, 0, 20, 0);
         btnBot.setOnClickListener(v -> startActivity(new Intent(this, BotActivity.class)));
-        topBar.addView(btnBot);
+        topBar.addView(btnBot, botLp);
+
+        // Compact Search Icon Button
+        ImageView btnSearchToggle = new ImageView(this);
+        btnSearchToggle.setImageDrawable(drawVectorIcon("search", Color.WHITE));
+        btnSearchToggle.setPadding(20, 20, 20, 20);
+        btnSearchToggle.setBackground(roundBox("#161822", "#2A2D3E", 50f));
+        btnSearchToggle.setOnClickListener(v -> {
+            if (searchBox.getVisibility() == View.VISIBLE) {
+                searchBox.setVisibility(View.GONE);
+                search.setText("");
+            } else {
+                searchBox.setVisibility(View.VISIBLE);
+                search.requestFocus();
+                InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+                if (imm != null) imm.showSoftInput(search, InputMethodManager.SHOW_IMPLICIT);
+            }
+        });
+        topBar.addView(btnSearchToggle, new LinearLayout.LayoutParams(88, 88));
         root.addView(topBar);
 
-        // 2. Search Bar
+        // 2. Collapsible Search Bar (Hidden until Search icon is tapped)
+        searchBox = new LinearLayout(this);
+        searchBox.setOrientation(LinearLayout.HORIZONTAL);
+        searchBox.setPadding(36, 0, 36, 16);
+        searchBox.setVisibility(View.GONE);
+
         search = new EditText(this);
-        search.setHint("Search anime titles, series, movies...");
+        search.setHint("Search anime series, movies...");
         search.setHintTextColor(Color.parseColor("#7A7A8C"));
         search.setTextColor(Color.WHITE);
         search.setTextSize(13.5f);
         search.setSingleLine(true);
         search.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
-        search.setPadding(38, 26, 38, 26);
-        search.setBackground(roundBox("#161822", "#26293A", 24f));
-        LinearLayout.LayoutParams searchLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        searchLp.setMargins(44, 0, 44, 22);
+        search.setPadding(34, 22, 34, 22);
+        search.setBackground(roundBox("#161822", "#7C4DFF", 22f));
         search.setOnEditorActionListener((v, a, e) -> {
             String q = search.getText().toString().trim();
-            if (!q.isEmpty()) load(q, null, "SCORE", false);
+            if (!q.isEmpty()) load(q, null, "POPULAR", false);
             return true;
         });
-        root.addView(search, searchLp);
+        searchBox.addView(search, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(searchBox);
 
-        // 3. Genre Chips
+        // 3. Sleek YouTube-Style Pill Category Chips
         chipScroll = new HorizontalScrollView(this);
         chipScroll.setHorizontalScrollBarEnabled(false);
-        chipScroll.setPadding(44, 0, 44, 24);
+        chipScroll.setPadding(36, 0, 36, 18);
         genreRow = new LinearLayout(this);
         genreRow.setOrientation(LinearLayout.HORIZONTAL);
 
-        String[] chipNames = {"Trending", "Top Airing", "Action", "Fantasy", "Romance", "Sci-Fi"};
-        for (int i = 0; i < chipNames.length; i++) {
+        List<String> chipNames = Arrays.asList("All", "Trending", "Action", "Fantasy", "Romance", "Sci-Fi", "Adventure");
+        for (int i = 0; i < chipNames.size(); i++) {
             int idx = i;
-            String name = chipNames[i];
+            String name = chipNames.get(i);
             TextView chip = new TextView(this);
             chip.setText(name);
             chip.setTextSize(12f);
-            chip.setPadding(34, 16, 34, 16);
+            chip.setTypeface(Typeface.DEFAULT_BOLD);
+            chip.setPadding(30, 13, 30, 13);
             LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            cLp.setMargins(0, 0, 20, 0);
+            cLp.setMargins(0, 0, 16, 0);
             chip.setOnClickListener(v -> {
                 highlightChips(idx);
-                if (idx == 0) load(null, null, "TRENDING", true);
+                if (idx == 0) load(null, null, "POPULAR", true);
                 else if (idx == 1) load(null, null, "AIRING", false);
-                else load(null, name, "SCORE", false);
+                else load(null, name, "POPULAR", false);
             });
             genreRow.addView(chip, cLp);
         }
         chipScroll.addView(genreRow);
         root.addView(chipScroll);
-
-        // 4. Featured Hero Banner
-        heroCard = new FrameLayout(this);
-        heroCard.setBackground(roundBox("#161822", "#26293A", 28f));
-        heroCard.setClipToOutline(true);
-        LinearLayout.LayoutParams heroLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 460);
-        heroLp.setMargins(44, 0, 44, 26);
-
-        heroImg = new ImageView(this);
-        heroImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        heroCard.addView(heroImg, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
-        View scrim = new View(this);
-        scrim.setBackgroundColor(Color.parseColor("#880B0C10"));
-        heroCard.addView(scrim, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
-        LinearLayout heroOverlay = new LinearLayout(this);
-        heroOverlay.setOrientation(LinearLayout.VERTICAL);
-        heroOverlay.setPadding(36, 36, 36, 36);
-        FrameLayout.LayoutParams ovLp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
-
-        TextView lblFeat = new TextView(this);
-        lblFeat.setText("FEATURED SERIES");
-        lblFeat.setTextColor(Color.parseColor("#BB86FC"));
-        lblFeat.setTextSize(10f);
-        lblFeat.setTypeface(Typeface.DEFAULT_BOLD);
-        heroOverlay.addView(lblFeat);
-
-        heroTitle = new TextView(this);
-        heroTitle.setText("Loading Featured Series...");
-        heroTitle.setTextColor(Color.WHITE);
-        heroTitle.setTextSize(18f);
-        heroTitle.setTypeface(Typeface.DEFAULT_BOLD);
-        heroTitle.setMaxLines(1);
-        heroTitle.setEllipsize(TextUtils.TruncateAt.END);
-        heroOverlay.addView(heroTitle);
-
-        heroGenres = new TextView(this);
-        heroGenres.setTextColor(Color.parseColor("#D0D0DC"));
-        heroGenres.setTextSize(11.5f);
-        heroGenres.setMaxLines(1);
-        heroGenres.setEllipsize(TextUtils.TruncateAt.END);
-        heroOverlay.addView(heroGenres);
-
-        TextView btnWatch = new TextView(this);
-        btnWatch.setText("Start Watching");
-        btnWatch.setTextColor(Color.WHITE);
-        btnWatch.setTextSize(12f);
-        btnWatch.setTypeface(Typeface.DEFAULT_BOLD);
-        btnWatch.setPadding(34, 18, 34, 18);
-        btnWatch.setBackground(roundBox("#7C4DFF", null, 20f));
-        LinearLayout.LayoutParams wLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        wLp.setMargins(0, 18, 0, 0);
-        btnWatch.setOnClickListener(v -> {
-            if (featuredAnime != null) open(featuredAnime);
-        });
-        heroOverlay.addView(btnWatch, wLp);
-        heroCard.addView(heroOverlay, ovLp);
-        root.addView(heroCard, heroLp);
-        // 5. Action Button
+        // 4. Action Button (Snap & Library tabs)
         action = new Button(this);
         action.setAllCaps(false);
         action.setTextColor(Color.WHITE);
@@ -203,14 +168,14 @@ public class MainActivity extends AppCompatActivity {
         action.setVisibility(View.GONE);
         LinearLayout.LayoutParams actLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        actLp.setMargins(44, 0, 44, 22);
+        actLp.setMargins(36, 0, 36, 18);
         root.addView(action, actLp);
 
-        // 6. YouTube-Style Feed ListView
+        // 5. YouTube-Style Widescreen Feed
         ListView list = new ListView(this);
         list.setDivider(null);
-        list.setDividerHeight(28);
-        list.setPadding(44, 0, 44, 24);
+        list.setDividerHeight(24);
+        list.setPadding(36, 0, 36, 20);
         list.setClipToPadding(false);
         list.setVerticalScrollBarEnabled(false);
 
@@ -225,45 +190,46 @@ public class MainActivity extends AppCompatActivity {
                 JSONObject a = items.get(i);
 
                 FrameLayout thumbBox = new FrameLayout(MainActivity.this);
-                thumbBox.setBackground(roundBox("#161822", "#26293A", 28f));
+                thumbBox.setBackground(roundBox("#161822", "#222536", 24f));
                 thumbBox.setClipToOutline(true);
 
                 ImageView thumb = new ImageView(MainActivity.this);
                 thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
                 thumbBox.addView(thumb, new FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, 480));
+                        ViewGroup.LayoutParams.MATCH_PARENT, 460));
 
                 TextView badge = new TextView(MainActivity.this);
                 if (a.has("match") && a.optInt("match") > 0) {
                     badge.setText(a.optInt("match") + "% Match");
                 } else {
-                    badge.setText("Rating " + a.optString("score", "HD"));
+                    badge.setText(a.optString("score", "HD"));
                 }
                 badge.setTextColor(Color.WHITE);
                 badge.setTextSize(11f);
                 badge.setTypeface(Typeface.DEFAULT_BOLD);
-                badge.setPadding(22, 10, 22, 10);
-                badge.setBackground(roundBox("#CC0B0C10", "#7C4DFF", 16f));
+                badge.setPadding(20, 8, 20, 8);
+                badge.setBackground(roundBox("#CC0B0C10", "#7C4DFF", 14f));
                 FrameLayout.LayoutParams bLp = new FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END);
-                bLp.setMargins(0, 0, 22, 22);
+                bLp.setMargins(0, 0, 20, 20);
                 thumbBox.addView(badge, bLp);
                 card.addView(thumbBox);
 
+                // YouTube-style bottom row (Avatar + Title/Info + Quick Save Bookmark Icon)
                 LinearLayout infoRow = new LinearLayout(MainActivity.this);
                 infoRow.setOrientation(LinearLayout.HORIZONTAL);
                 infoRow.setGravity(Gravity.CENTER_VERTICAL);
-                infoRow.setPadding(4, 20, 4, 8);
+                infoRow.setPadding(4, 18, 4, 6);
 
                 ImageView avatar = new ImageView(MainActivity.this);
                 avatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                avatar.setBackground(roundBox("#161822", null, 50f));
+                avatar.setBackground(roundBox("#161822", null, 48f));
                 avatar.setClipToOutline(true);
-                infoRow.addView(avatar, new LinearLayout.LayoutParams(96, 96));
+                infoRow.addView(avatar, new LinearLayout.LayoutParams(92, 92));
 
                 LinearLayout textCol = new LinearLayout(MainActivity.this);
                 textCol.setOrientation(LinearLayout.VERTICAL);
-                textCol.setPadding(26, 0, 0, 0);
+                textCol.setPadding(24, 0, 16, 0);
 
                 TextView tvTitle = new TextView(MainActivity.this);
                 tvTitle.setText(a.optString("title"));
@@ -280,10 +246,33 @@ public class MainActivity extends AppCompatActivity {
                 tvSub.setTextSize(12f);
                 tvSub.setMaxLines(1);
                 tvSub.setEllipsize(TextUtils.TruncateAt.END);
-                tvSub.setPadding(0, 6, 0, 0);
+                tvSub.setPadding(0, 5, 0, 0);
                 textCol.addView(tvSub);
 
                 infoRow.addView(textCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+                // Quick Save Bookmark Button (like YouTube Save icon)
+                if (!a.has("uri")) {
+                    String id = a.optString("id");
+                    AnimeEntity ex = dao.getById(id);
+                    boolean saved = ex != null && ex.isFavorite;
+                    ImageView btnSave = new ImageView(MainActivity.this);
+                    btnSave.setImageDrawable(drawVectorIcon("bookmark", saved ? Color.parseColor("#BB86FC") : Color.parseColor("#8E8EA0")));
+                    btnSave.setPadding(16, 16, 16, 16);
+                    btnSave.setOnClickListener(v -> {
+                        AnimeEntity cur = dao.getById(id);
+                        boolean nowFav = !(cur != null && cur.isFavorite);
+                        AnimeEntity rec = cur != null ? cur : new AnimeEntity(id, a.optString("title"),
+                                a.optString("img"), a.optString("genres"), a.optString("synopsis"), a.optString("info"));
+                        rec.isFavorite = nowFav;
+                        rec.timestamp = System.currentTimeMillis();
+                        dao.upsert(rec);
+                        btnSave.setImageDrawable(drawVectorIcon("bookmark", nowFav ? Color.parseColor("#BB86FC") : Color.parseColor("#8E8EA0")));
+                        toast(nowFav ? "Saved to Library" : "Removed from Library");
+                    });
+                    infoRow.addView(btnSave, new LinearLayout.LayoutParams(76, 76));
+                }
+
                 card.addView(infoRow);
 
                 String banner = a.optString("banner", a.optString("img"));
@@ -299,11 +288,11 @@ public class MainActivity extends AppCompatActivity {
         root.addView(list, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        // 7. Clean Bottom Navigation Bar
+        // 6. Clean Bottom Navigation Bar
         navRow = new LinearLayout(this);
         navRow.setBackgroundColor(Color.parseColor("#13151E"));
         navRow.setOrientation(LinearLayout.HORIZONTAL);
-        navRow.setPadding(0, 24, 0, 24);
+        navRow.setPadding(0, 22, 0, 22);
 
         List<String> navLabels = Arrays.asList("Home", "For You", "Snap", "Library", "Profile");
         for (int i = 0; i < navLabels.size(); i++) {
@@ -322,6 +311,43 @@ public class MainActivity extends AppCompatActivity {
         show(0);
     }
 
+    private Drawable drawVectorIcon(String type, int color) {
+        int size = 64;
+        Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(bmp);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(color);
+
+        if ("gemini".equals(type)) {
+            p.setStyle(Paint.Style.FILL);
+            Path star = new Path();
+            star.moveTo(32, 6);
+            star.quadTo(32, 32, 58, 32);
+            star.quadTo(32, 32, 32, 58);
+            star.quadTo(32, 32, 6, 32);
+            star.quadTo(32, 32, 32, 6);
+            star.close();
+            c.drawPath(star, p);
+        } else if ("search".equals(type)) {
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(5f);
+            p.setStrokeCap(Paint.Cap.ROUND);
+            c.drawCircle(28, 28, 16, p);
+            c.drawLine(40, 40, 54, 54, p);
+        } else {
+            p.setStyle(Paint.Style.FILL);
+            Path bm = new Path();
+            bm.moveTo(18, 10);
+            bm.lineTo(46, 10);
+            bm.lineTo(46, 54);
+            bm.lineTo(32, 42);
+            bm.lineTo(18, 54);
+            bm.close();
+            c.drawPath(bm, p);
+        }
+        return new BitmapDrawable(getResources(), bmp);
+    }
+
     private GradientDrawable roundBox(String fillHex, String strokeHex, float radius) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(Color.parseColor(fillHex));
@@ -334,11 +360,11 @@ public class MainActivity extends AppCompatActivity {
         for (int i = 0; i < genreRow.getChildCount(); i++) {
             TextView c = (TextView) genreRow.getChildAt(i);
             if (i == activeIndex) {
-                c.setBackground(roundBox("#1E1B2E", "#7C4DFF", 20f));
-                c.setTextColor(Color.WHITE);
+                c.setBackground(roundBox("#FFFFFF", null, 20f));
+                c.setTextColor(Color.parseColor("#0B0C10"));
             } else {
-                c.setBackground(roundBox("#161822", "#26293A", 20f));
-                c.setTextColor(Color.parseColor("#C5C5D2"));
+                c.setBackground(roundBox("#1A1C26", null, 20f));
+                c.setTextColor(Color.parseColor("#E2E2EC"));
             }
         }
     }
@@ -346,7 +372,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (tab == 0) load(null, null, "TRENDING", true);
+        if (tab == 0) load(null, null, "POPULAR", true);
         else if (tab == 3) show(3);
     }
 
@@ -374,14 +400,13 @@ public class MainActivity extends AppCompatActivity {
         adapter.notifyDataSetChanged();
         List<String> tabTitles = Arrays.asList("KAIRO", "For You", "Snap to Anime", "Library & History", "Profile");
         title.setText(tabTitles.get(t));
-        search.setVisibility(t == 0 ? View.VISIBLE : View.GONE);
+        searchBox.setVisibility(View.GONE);
         chipScroll.setVisibility(t == 0 ? View.VISIBLE : View.GONE);
-        heroCard.setVisibility(t == 0 ? View.VISIBLE : View.GONE);
         action.setVisibility(t == 2 || t == 3 ? View.VISIBLE : View.GONE);
 
         if (t == 0) {
             highlightChips(0);
-            load(null, null, "TRENDING", true);
+            load(null, null, "POPULAR", true);
         }
         if (t == 1) {
             if (dao.getFavorites().isEmpty() && dao.getHistory().isEmpty()) {
@@ -415,6 +440,7 @@ public class MainActivity extends AppCompatActivity {
         try { for (int i = 0; i < kv.length; i += 2) o.put(kv[i], kv[i + 1]); } catch (JSONException ignored) { }
         return o;
     }
+
     static String read(HttpURLConnection c) throws IOException {
         c.setRequestProperty("User-Agent", "KairoAnimeApp/1.0 (Android)");
         c.setRequestProperty("Accept", "application/json");
@@ -426,12 +452,12 @@ public class MainActivity extends AppCompatActivity {
             return out.toString("UTF-8");
         } finally { c.disconnect(); }
     }
-
     void load(String searchQuery, String genreFilter, String sortMode, boolean applyCosine) {
         int mine = ++request;
+        String apiSort = "POPULAR".equals(sortMode) ? "SCORE" : sortMode;
         io.execute(() -> {
             try {
-                List<JSONObject> found = AnimeNetwork.fetchAnime(searchQuery, genreFilter, sortMode);
+                List<JSONObject> found = AnimeNetwork.fetchAnime(searchQuery, genreFilter, apiSort);
                 runOnUiThread(() -> {
                     if (mine != request) return;
                     items.clear();
@@ -442,14 +468,6 @@ public class MainActivity extends AppCompatActivity {
                         items.addAll(Recommender.rank(liked, found));
                     } else {
                         items.addAll(found);
-                    }
-
-                    if (!items.isEmpty() && tab == 0) {
-                        featuredAnime = items.get(0);
-                        heroTitle.setText(featuredAnime.optString("title"));
-                        heroGenres.setText(featuredAnime.optString("info"));
-                        String bannerUrl = featuredAnime.optString("banner", featuredAnime.optString("img"));
-                        Glide.with(MainActivity.this).load(bannerUrl).into(heroImg);
                     }
                     adapter.notifyDataSetChanged();
                 });
