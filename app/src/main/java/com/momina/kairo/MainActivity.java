@@ -259,7 +259,7 @@ public class MainActivity extends AppCompatActivity {
                     ImageView btnSave = new ImageView(MainActivity.this);
                     btnSave.setImageDrawable(drawVectorIcon("bookmark", saved ? Color.parseColor("#BB86FC") : Color.parseColor("#8E8EA0")));
                     btnSave.setPadding(16, 16, 16, 16);
-                    btnSave.setOnClickListener(v -> {
+                    btnSave.setOnClickListener(view -> {
                         AnimeEntity cur = dao.getById(id);
                         boolean nowFav = !(cur != null && cur.isFavorite);
                         AnimeEntity rec = cur != null ? cur : new AnimeEntity(id, a.optString("title"),
