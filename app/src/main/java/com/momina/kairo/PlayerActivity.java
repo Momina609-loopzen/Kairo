@@ -22,9 +22,11 @@ public class PlayerActivity extends AppCompatActivity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         uri = getIntent().getStringExtra("uri");
-        if (uri == null || uri.endsWith(".com")) {
-            uri = "https://" + "https://googleapis.com";
+        if (uri == null || !uri.startsWith("http")) {
+            uri = "https://googleapis.com"
+                    + "/gtv-videos-bucket/sample/ForBiggerBlazes.mp4";
         }
+
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
