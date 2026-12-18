@@ -241,20 +241,19 @@
       app:backgroundTint="#7C4DFF"
       app:cornerRadius="12dp" />
 
-  <!-- 2-Column Anime Poster Grid -->
+  <!-- YouTube-Style Vertical Feed -->
   <GridView
       android:id="@+id/list"
       android:layout_width="match_parent"
       android:layout_height="0dp"
       android:layout_weight="1"
       android:clipToPadding="false"
-      android:horizontalSpacing="12dp"
-      android:numColumns="2"
+      android:numColumns="1"
       android:paddingHorizontal="16dp"
       android:paddingBottom="12dp"
       android:scrollbars="none"
-      android:stretchMode="columnWidth"
-      android:verticalSpacing="12dp" />
+      android:verticalSpacing="6dp" />
+
 
   <!-- Clean Minimal Bottom Navigation Bar -->
   <LinearLayout
