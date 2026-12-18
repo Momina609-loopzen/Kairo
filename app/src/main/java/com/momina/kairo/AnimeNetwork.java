@@ -9,6 +9,31 @@ import java.util.*;
 public class AnimeNetwork {
     private static final String ANILIST_URL = "https://" + "graphql.anilist.co";
 
+    private static String postGraphQL(String gql) throws Exception {
+        JSONObject payload = new JSONObject();
+        payload.put("query", gql);
+
+        HttpURLConnection c = (HttpURLConnection) new URL(ANILIST_URL).openConnection();
+        c.setRequestMethod("POST");
+        c.setRequestProperty("Content-Type", "application/json");
+        c.setRequestProperty("Accept", "application/json");
+        c.setConnectTimeout(15000);
+        c.setReadTimeout(20000);
+        c.setDoOutput(true);
+
+        try (OutputStream os = c.getOutputStream()) {
+            os.write(payload.toString().getBytes(StandardCharsets.UTF_8));
+        }
+
+        try (InputStream in = c.getInputStream(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            byte[] buf = new byte[8192];
+            for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
+            return out.toString("UTF-8");
+        } finally {
+            c.disconnect();
+        }
+    }
+
     public static List<JSONObject> fetchAnime(String search, String genre, String sort) throws Exception {
         StringBuilder args = new StringBuilder("type: ANIME, isAdult: false");
         if (search != null && !search.isEmpty()) {
@@ -27,33 +52,9 @@ public class AnimeNetwork {
 
         String gql = "query { Page(page: 1, perPage: 20) { media(" + args + ") { " +
                 "id title { romaji english } coverImage { extraLarge large } bannerImage " +
-                "averageScore episodes genres description(asHtml: false) } } }";
+                "averageScore episodes season seasonYear status genres description(asHtml: false) } } }";
 
-        JSONObject payload = new JSONObject();
-        payload.put("query", gql);
-
-        HttpURLConnection c = (HttpURLConnection) new URL(ANILIST_URL).openConnection();
-        c.setRequestMethod("POST");
-        c.setRequestProperty("Content-Type", "application/json");
-        c.setRequestProperty("Accept", "application/json");
-        c.setConnectTimeout(15000);
-        c.setReadTimeout(20000);
-        c.setDoOutput(true);
-
-        try (OutputStream os = c.getOutputStream()) {
-            os.write(payload.toString().getBytes(StandardCharsets.UTF_8));
-        }
-
-        String raw;
-        try (InputStream in = c.getInputStream(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            byte[] buf = new byte[8192];
-            for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
-            raw = out.toString("UTF-8");
-        } finally {
-            c.disconnect();
-        }
-
-        JSONArray media = new JSONObject(raw)
+        JSONArray media = new JSONObject(postGraphQL(gql))
                 .getJSONObject("data")
                 .getJSONObject("Page")
                 .getJSONArray("media");
@@ -71,6 +72,7 @@ public class AnimeNetwork {
             int rawScore = m.optInt("averageScore", 0);
             String score = rawScore > 0 ? String.format(Locale.ROOT, "%.1f", rawScore / 10.0) : "8.5";
             int eps = m.optInt("episodes", 12);
+            String season = m.isNull("season") ? "Season 1" : m.getString("season") + " " + m.optInt("seasonYear", 2024);
 
             JSONArray gArr = m.getJSONArray("genres");
             StringBuilder gStr = new StringBuilder();
@@ -79,7 +81,7 @@ public class AnimeNetwork {
             }
 
             String desc = m.isNull("description") ? "" : m.getString("description").replaceAll("<[^>]*>", "");
-            String info = "Rating: " + score + "  |  " + eps + " Episodes  |  " + gStr.toString().trim();
+            String info = "Rating " + score + "  |  " + eps + " Episodes  |  " + season;
 
             out.add(MainActivity.make(
                     "id", String.valueOf(m.getInt("id")),
@@ -89,9 +91,40 @@ public class AnimeNetwork {
                     "genres", gStr.toString().trim(),
                     "synopsis", desc,
                     "score", score,
+                    "episodes", String.valueOf(eps),
                     "info", info
             ));
         }
         return out;
+    }
+
+    public static List<String> fetchSeriesEpisodes(String animeId, String fallbackTitle) throws Exception {
+        int id = Integer.parseInt(animeId);
+        String gql = "query { Media(id: " + id + ", type: ANIME) { " +
+                "episodes status streamingEpisodes { title } " +
+                "relations { edges { relationType node { title { romaji english } episodes format } } } } }";
+
+        JSONObject media = new JSONObject(postGraphQL(gql))
+                .getJSONObject("data")
+                .getJSONObject("Media");
+
+        List<String> episodesList = new ArrayList<>();
+        JSONArray streamEps = media.optJSONArray("streamingEpisodes");
+        if (streamEps != null && streamEps.length() > 0) {
+            int limit = Math.min(streamEps.length(), 24);
+            for (int i = 0; i < limit; i++) {
+                String epTitle = streamEps.getJSONObject(i).optString("title", "Episode " + (i + 1));
+                episodesList.add("Watch  |  " + epTitle);
+            }
+            return episodesList;
+        }
+
+        int totalEps = media.optInt("episodes", 12);
+        if (totalEps <= 0) totalEps = 12;
+        int showCount = Math.min(totalEps, 24);
+        for (int i = 1; i <= showCount; i++) {
+            episodesList.add("Watch  |  Episode " + i + " - " + fallbackTitle);
+        }
+        return episodesList;
     }
 }
