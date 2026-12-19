@@ -32,6 +32,8 @@ public class MainActivity extends AppCompatActivity {
     TextView title;
     HorizontalScrollView chipScroll;
     LinearLayout genreRow, navRow, searchBox;
+    GridView grid;
+
     EditText search;
     Button action;
     int tab = 0, request = 0;
@@ -171,23 +173,79 @@ public class MainActivity extends AppCompatActivity {
         actLp.setMargins(36, 0, 36, 18);
         root.addView(action, actLp);
 
-        // 5. YouTube-Style Widescreen Feed
-        ListView list = new ListView(this);
-        list.setDivider(null);
-        list.setDividerHeight(24);
-        list.setPadding(36, 0, 36, 20);
-        list.setClipToPadding(false);
-        list.setVerticalScrollBarEnabled(false);
+        // 5. Dynamic Feed (1-Column YouTube Style on Home, 2-Column Poster Grid on For You)
+        grid = new GridView(this);
+        grid.setNumColumns(1);
+        grid.setHorizontalSpacing(24);
+        grid.setVerticalSpacing(28);
+        grid.setPadding(36, 0, 36, 20);
+        grid.setClipToPadding(false);
+        grid.setVerticalScrollBarEnabled(false);
 
         adapter = new BaseAdapter() {
             public int getCount() { return items.size(); }
             public Object getItem(int i) { return items.get(i); }
             public long getItemId(int i) { return i; }
             public View getView(int i, View v, ViewGroup parent) {
+                JSONObject a = items.get(i);
+
+                // 2-Column Vertical Poster Card for "For You" (tab == 1)
+                if (tab == 1) {
+                    LinearLayout card = new LinearLayout(MainActivity.this);
+                    card.setOrientation(LinearLayout.VERTICAL);
+                    card.setBackground(roundBox("#161822", "#26293A", 24f));
+                    card.setClipToOutline(true);
+
+                    FrameLayout posterBox = new FrameLayout(MainActivity.this);
+                    ImageView poster = new ImageView(MainActivity.this);
+                    poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                    posterBox.addView(poster, new FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, 460));
+
+                    TextView badge = new TextView(MainActivity.this);
+                    int matchScore = a.optInt("match", 0);
+                    badge.setText(matchScore > 0 ? matchScore + "% Match" : "AI Pick");
+                    badge.setTextColor(Color.WHITE);
+                    badge.setTextSize(11f);
+                    badge.setTypeface(Typeface.DEFAULT_BOLD);
+                    badge.setPadding(18, 8, 18, 8);
+                    badge.setBackground(roundBox("#D90B0C10", "#7C4DFF", 14f));
+                    FrameLayout.LayoutParams bLp = new FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
+                    bLp.setMargins(0, 16, 16, 0);
+                    posterBox.addView(badge, bLp);
+                    card.addView(posterBox);
+
+                    LinearLayout meta = new LinearLayout(MainActivity.this);
+                    meta.setOrientation(LinearLayout.VERTICAL);
+                    meta.setPadding(22, 18, 22, 22);
+
+                    TextView tvTitle = new TextView(MainActivity.this);
+                    tvTitle.setText(a.optString("title"));
+                    tvTitle.setTextColor(Color.WHITE);
+                    tvTitle.setTextSize(13.5f);
+                    tvTitle.setTypeface(Typeface.DEFAULT_BOLD);
+                    tvTitle.setMaxLines(1);
+                    tvTitle.setEllipsize(TextUtils.TruncateAt.END);
+                    meta.addView(tvTitle);
+
+                    TextView tvGenres = new TextView(MainActivity.this);
+                    tvGenres.setText(a.optString("genres", "Recommended"));
+                    tvGenres.setTextColor(Color.parseColor("#BB86FC"));
+                    tvGenres.setTextSize(11f);
+                    tvGenres.setMaxLines(1);
+                    tvGenres.setEllipsize(TextUtils.TruncateAt.END);
+                    tvGenres.setPadding(0, 6, 0, 0);
+                    meta.addView(tvGenres);
+
+                    card.addView(meta);
+                    Glide.with(MainActivity.this).load(a.optString("img")).into(poster);
+                    return card;
+                }
+
+                // 1-Column YouTube-Style Widescreen Card for Home & Other Tabs
                 LinearLayout card = new LinearLayout(MainActivity.this);
                 card.setOrientation(LinearLayout.VERTICAL);
-
-                JSONObject a = items.get(i);
 
                 FrameLayout thumbBox = new FrameLayout(MainActivity.this);
                 thumbBox.setBackground(roundBox("#161822", "#222536", 24f));
@@ -199,11 +257,7 @@ public class MainActivity extends AppCompatActivity {
                         ViewGroup.LayoutParams.MATCH_PARENT, 460));
 
                 TextView badge = new TextView(MainActivity.this);
-                if (a.has("match") && a.optInt("match") > 0) {
-                    badge.setText(a.optInt("match") + "% Match");
-                } else {
-                    badge.setText(a.optString("score", "HD"));
-                }
+                badge.setText(a.optString("score", "HD"));
                 badge.setTextColor(Color.WHITE);
                 badge.setTextSize(11f);
                 badge.setTypeface(Typeface.DEFAULT_BOLD);
@@ -215,7 +269,6 @@ public class MainActivity extends AppCompatActivity {
                 thumbBox.addView(badge, bLp);
                 card.addView(thumbBox);
 
-                // YouTube-style bottom row (Avatar + Title/Info + Quick Save Bookmark Icon)
                 LinearLayout infoRow = new LinearLayout(MainActivity.this);
                 infoRow.setOrientation(LinearLayout.HORIZONTAL);
                 infoRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -251,7 +304,6 @@ public class MainActivity extends AppCompatActivity {
 
                 infoRow.addView(textCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-                // Quick Save Bookmark Button (like YouTube Save icon)
                 if (!a.has("uri")) {
                     String id = a.optString("id");
                     AnimeEntity ex = dao.getById(id);
@@ -283,9 +335,9 @@ public class MainActivity extends AppCompatActivity {
                 return card;
             }
         };
-        list.setAdapter(adapter);
-        list.setOnItemClickListener((p, v, i, id) -> open(items.get(i)));
-        root.addView(list, new LinearLayout.LayoutParams(
+        grid.setAdapter(adapter);
+        grid.setOnItemClickListener((p, v, i, id) -> open(items.get(i)));
+        root.addView(grid, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         // 6. Clean Bottom Navigation Bar
