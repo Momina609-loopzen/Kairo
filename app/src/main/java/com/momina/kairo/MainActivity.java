@@ -442,6 +442,9 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         tab = t;
+        if (grid != null) {
+            grid.setNumColumns(t == 1 ? 2 : 1);
+        }
         for (int i = 0; i < navRow.getChildCount(); i++) {
             TextView item = (TextView) navRow.getChildAt(i);
             item.setTextColor(i == t ? Color.parseColor("#BB86FC") : Color.parseColor("#9E9EB3"));
@@ -461,11 +464,14 @@ public class MainActivity extends AppCompatActivity {
             load(null, null, "POPULAR", true);
         }
         if (t == 1) {
-            if (dao.getFavorites().isEmpty() && dao.getHistory().isEmpty()) {
+            List<JSONObject> liked = dbToJson(dao.getFavorites());
+            liked.addAll(dbToJson(dao.getHistory()));
+            if (liked.isEmpty()) {
                 toast("Watch or save a series first to personalize your Cosine Similarity feed.");
                 load(null, null, "SCORE", false);
             } else {
-                load(null, null, "SCORE", true);
+                String topGenre = liked.get(0).optString("genres").split("\\s+")[0];
+                load(null, topGenre.isEmpty() ? null : topGenre, "SCORE", true);
             }
         }
         if (t == 2) {
@@ -486,6 +492,7 @@ public class MainActivity extends AppCompatActivity {
         }
         adapter.notifyDataSetChanged();
     }
+
 
     static JSONObject make(String... kv) {
         JSONObject o = new JSONObject();
