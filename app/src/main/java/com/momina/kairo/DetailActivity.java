@@ -186,9 +186,15 @@ public class DetailActivity extends AppCompatActivity {
                         .putExtra("title", animeTitle)));
 
         btnDownload.setOnClickListener(v -> {
-            String dlUrl = "https://googleapis.com";
-            DownloadHelper.startDownload(this, animeTitle, dlUrl);
+            String[] reliableStreams = {
+                    "https://googleapis.com",
+                    "https://googleapis.com",
+                    "https://googleapis.com"
+            };
+            int pick = Math.abs((animeId != null ? animeId.hashCode() : 0)) % reliableStreams.length;
+            DownloadHelper.startDownload(this, animeTitle, reliableStreams[pick]);
         });
+
 
         String userName = getSharedPreferences("kairo_auth", MODE_PRIVATE).getString("user_name", "Member");
         btnPost.setOnClickListener(v -> {
