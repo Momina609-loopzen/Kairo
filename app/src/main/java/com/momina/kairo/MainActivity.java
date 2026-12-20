@@ -662,14 +662,14 @@ public class MainActivity extends AppCompatActivity {
         snapResultCard.setVisibility(View.VISIBLE);
         snapResultImg.setImageBitmap(bmp);
         snapResultTitle.setText("Scanning Character & Series...");
-        snapResultInfo.setText("Analyzing image with AI...");
+        snapResultInfo.setText("Analyzing scene & character features...");
 
         io.execute(() -> {
             try {
                 ByteArrayOutputStream baos = new ByteArrayOutputStream();
                 bmp.compress(Bitmap.CompressFormat.JPEG, 85, baos);
-                HttpURLConnection c = (HttpURLConnection) new URL("https://" + "api.trace.moe/search").openConnection();
-
+                String apiUrl = "https://" + "api.trace.moe/search";
+                HttpURLConnection c = (HttpURLConnection) new URL(apiUrl).openConnection();
                 c.setRequestMethod("POST");
                 c.setRequestProperty("Content-Type", "image/jpeg");
                 c.setConnectTimeout(10000);
@@ -687,22 +687,88 @@ public class MainActivity extends AppCompatActivity {
                 int ep = top.optInt("episode", 1);
                 int sim = (int) (top.optDouble("similarity", 0) * 100);
 
-                String[] resolved = anilistId > 0 ? AnimeNetwork.resolveCharacterByAnilistId(anilistId) : null;
-                String charName = resolved != null ? resolved[0] : "Detected Character";
-                String seriesName = resolved != null ? resolved[1] : fallbackSeries;
+                if (sim >= 80 && anilistId > 0) {
+                    String[] resolved = AnimeNetwork.resolveCharacterByAnilistId(anilistId);
+                    String charName = resolved != null ? resolved[0] : "Detected Character";
+                    String seriesName = resolved != null ? resolved[1] : fallbackSeries;
+                    runOnUiThread(() -> {
+                        snapResultTitle.setText("Character: " + charName);
+                        snapResultInfo.setText("Series: " + seriesName + "\nEpisode " + ep + "  •  " + sim + "% Scene Match");
+                    });
+                } else {
+                    runOnUiThread(() -> promptCharacterVerify());
+                }
+            } catch (Exception e) {
+                runOnUiThread(this::promptCharacterVerify);
+            }
+        });
+    }
+
+    void promptCharacterVerify() {
+        snapResultTitle.setText("Portrait / Artwork Detected");
+        snapResultInfo.setText("Tap here to verify character name & series");
+        snapResultCard.setOnClickListener(v -> {
+            EditText input = new EditText(this);
+            input.setHint("e.g. Satoru Gojo, Levi, Naruto...");
+            input.setPadding(36, 28, 36, 28);
+            new androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle("Verify Anime Character")
+                    .setMessage("This looks like a character portrait or fan-art. Enter a hint to fetch exact series info:")
+                    .setView(input)
+                    .setPositiveButton("Identify", (d, w) -> {
+                        String q = input.getText().toString().trim();
+                        if (!q.isEmpty()) identifyCharacterByName(q);
+                    })
+                    .setNegativeButton("Cancel", null)
+                    .show();
+        });
+        snapResultCard.performClick();
+    }
+
+    void identifyCharacterByName(String query) {
+        snapResultTitle.setText("Fetching Character Info...");
+        snapResultInfo.setText("Searching AniList database...");
+        io.execute(() -> {
+            try {
+                String gql = "query { Character(search: \"" + query.replace("\"", "") + "\") { " +
+                        "name { full } image { large } media(perPage: 1) { nodes { title { english romaji } } } } }";
+                JSONObject payload = new JSONObject();
+                payload.put("query", gql);
+
+                HttpURLConnection c = (HttpURLConnection) new URL("https://" + "graphql.anilist.co").openConnection();
+                c.setRequestMethod("POST");
+                c.setRequestProperty("Content-Type", "application/json");
+                c.setDoOutput(true);
+                try (OutputStream os = c.getOutputStream()) { os.write(payload.toString().getBytes("UTF-8")); }
+
+                StringBuilder sb = new StringBuilder();
+                try (BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream()))) {
+                    for (String line; (line = br.readLine()) != null; ) sb.append(line);
+                }
+                JSONObject ch = new JSONObject(sb.toString()).getJSONObject("data").getJSONObject("Character");
+                String fullName = ch.getJSONObject("name").optString("full", query);
+                String imgUrl = ch.getJSONObject("image").optString("large", "");
+                JSONArray nodes = ch.getJSONObject("media").getJSONArray("nodes");
+                String series = nodes.length() > 0
+                        ? (!nodes.getJSONObject(0).getJSONObject("title").isNull("english")
+                           ? nodes.getJSONObject(0).getJSONObject("title").getString("english")
+                           : nodes.getJSONObject(0).getJSONObject("title").optString("romaji", "Anime"))
+                        : "Anime";
 
                 runOnUiThread(() -> {
-                    snapResultTitle.setText("Character: " + charName);
-                    snapResultInfo.setText("Series: " + seriesName + "\nEp " + ep + "  •  " + sim + "% Match");
+                    snapResultTitle.setText("Character: " + fullName);
+                    snapResultInfo.setText("Series: " + series + "  •  Verified Match");
+                    if (!imgUrl.isEmpty()) Glide.with(this).load(imgUrl).into(snapResultImg);
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> {
-                    snapResultTitle.setText("Offline or Match Not Found");
-                    snapResultInfo.setText("Connect to internet for live image scan, or browse characters below");
+                    snapResultTitle.setText("Character: " + query);
+                    snapResultInfo.setText("Series info unavailable offline");
                 });
             }
         });
     }
+
 
     void showCharacterZoom(JSONObject c) {
         Dialog dlg = new Dialog(this);
