@@ -51,7 +51,8 @@ public class PlayerActivity extends AppCompatActivity {
             webPlayer.setWebChromeClient(new WebChromeClient());
             webPlayer.setWebViewClient(new WebViewClient());
 
-            String ytEmbed = "https://" + "youtube.com" + videoId + "?autoplay=1&playsinline=1&rel=0";
+            String ytEmbed = "https://" + "youtube.com" + "/" + "embed" + "/" + videoId + "?autoplay=1&playsinline=1&rel=0";
+
             String html = "<!DOCTYPE html><html><head>" +
                     "<meta name='viewport' content='width=device-width, initial-scale=1.0'>" +
                     "<style>html,body{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden;}" +
