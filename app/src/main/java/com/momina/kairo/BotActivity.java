@@ -20,6 +20,7 @@ public class BotActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        AnimeNetwork.initCache(this);
         setContentView(R.layout.activity_bot);
 
         input = findViewById(R.id.botInput);
@@ -38,7 +39,7 @@ public class BotActivity extends AppCompatActivity {
                 box.setGravity(isUser ? Gravity.END : Gravity.START);
 
                 TextView tv = new TextView(BotActivity.this);
-                tv.setText(m.optString("text"));
+                tv.setText(m.optString("msg_text", ""));
                 tv.setTextColor(Color.WHITE);
                 tv.setTextSize(13.5f);
                 tv.setPadding(34, 24, 34, 24);
@@ -48,7 +49,7 @@ public class BotActivity extends AppCompatActivity {
 
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                lp.setMargins(isUser ? 90 : 0, 4, isUser ? 0 : 90, 4);
+                lp.setMargins(isUser ? 90 : 0, 6, isUser ? 0 : 90, 6);
                 box.addView(tv, lp);
                 return box;
             }
@@ -65,11 +66,12 @@ public class BotActivity extends AppCompatActivity {
             intent.putExtra("genres", anime.optString("genres"));
             intent.putExtra("synopsis", anime.optString("synopsis"));
             intent.putExtra("info", anime.optString("info"));
+            intent.putExtra("uri", anime.optString("uri"));
             startActivity(intent);
         });
 
         ViewGroup chips = findViewById(R.id.botChips);
-        String[] cleanLabels = {"Best Action Anime", "Emotional Drama", "Top Comedy", "Short 12-Episode Series"};
+        String[] cleanLabels = {"Best Action Anime", "Jujutsu Kaisen", "Emotional Drama", "Top Comedy"};
         for (int i = 0; i < chips.getChildCount(); i++) {
             TextView chip = (TextView) chips.getChildAt(i);
             if (i < cleanLabels.length) chip.setText(cleanLabels[i]);
@@ -84,13 +86,14 @@ public class BotActivity extends AppCompatActivity {
             }
         });
 
-        addMsg(false, "Hello! I am Kairo AI Assistant.\nAsk me for anime recommendations by genre, mood, or title, and I will fetch live series from the catalog for you.", null);
+        addMsg(false, "Hello! I am Kairo AI Assistant (Online & Offline Ready).\nAsk me about any anime, character (like Gojo), genre, or mood!", null);
     }
 
     void addMsg(boolean user, String text, JSONObject anime) {
         runOnUiThread(() -> {
-            JSONObject o = MainActivity.make("text", text);
+            JSONObject o = new JSONObject();
             try {
+                o.put("msg_text", text);
                 o.put("user", user);
                 if (anime != null) o.put("anime", anime);
             } catch (JSONException ignored) {}
@@ -103,8 +106,23 @@ public class BotActivity extends AppCompatActivity {
         addMsg(true, query, null);
         String lower = query.toLowerCase(Locale.ROOT);
 
+        if (lower.contains("hi") || lower.contains("hello") || lower.contains("salam")) {
+            addMsg(false, "Hey! Tell me your favorite genre (Action, Fantasy, Drama, Comedy) or ask for Jujutsu Kaisen, Demon Slayer, or Naruto!", null);
+            return;
+        }
         if (lower.contains("snap") || lower.contains("screenshot") || lower.contains("image")) {
-            addMsg(false, "Open the Snap tab in the bottom navigation bar to upload a screenshot or take a photo to identify any anime scene.", null);
+            addMsg(false, "Open the Snap tab in the bottom bar to scan any anime frame or browse iconic characters!", null);
+            return;
+        }
+        if (lower.contains("gojo") || lower.contains("jjk") || lower.contains("jujutsu")) {
+            addMsg(false, "Satoru Gojo is the strongest jujutsu sorcerer from Jujutsu Kaisen! Tap below to open the series:", null);
+            io.execute(() -> {
+                List<JSONObject> found = AnimeNetwork.fetchAnime("Jujutsu Kaisen", null, "POPULAR");
+                if (!found.isEmpty()) {
+                    JSONObject a = found.get(0);
+                    addMsg(false, "★ " + a.optString("title") + "\n" + a.optString("info") + "\nTap here to watch", a);
+                }
+            });
             return;
         }
 
@@ -115,24 +133,20 @@ public class BotActivity extends AppCompatActivity {
         else if (lower.contains("comedy") || lower.contains("funny")) genre = "Comedy";
         else if (lower.contains("romance") || lower.contains("love")) genre = "Romance";
         else if (lower.contains("fantasy")) genre = "Fantasy";
-        else if (!lower.contains("short") && !lower.contains("12")) search = query;
+        else if (lower.contains("adventure")) genre = "Adventure";
+        else if (!lower.contains("best") && !lower.contains("top") && !lower.contains("recommend")) search = query;
 
         String finalSearch = search;
         String finalGenre = genre;
         io.execute(() -> {
-            try {
-                List<JSONObject> found = AnimeNetwork.fetchAnime(finalSearch, finalGenre, "SCORE");
-                if (found.isEmpty()) {
-                    addMsg(false, "No matching anime found. Try asking for Action, Fantasy, Romance, or a specific title.", null);
-                    return;
-                }
-                addMsg(false, "Here are the top recommended series for you. Tap any card below to view details and stream:", null);
-                for (int i = 0; i < Math.min(found.size(), 4); i++) {
-                    JSONObject a = found.get(i);
-                    addMsg(false, a.optString("title") + "\n" + a.optString("info") + "\nTap to open series", a);
-                }
-            } catch (Exception e) {
-                addMsg(false, "Unable to connect right now. Please try again.", null);
+            List<JSONObject> found = AnimeNetwork.fetchAnime(finalSearch, finalGenre, "SCORE");
+            if (found.isEmpty()) {
+                found = AnimeNetwork.fetchAnime(null, null, "POPULAR");
+            }
+            addMsg(false, "Here are top picks for \"" + query + "\". Tap any series to open & stream:", null);
+            for (int i = 0; i < Math.min(found.size(), 4); i++) {
+                JSONObject a = found.get(i);
+                addMsg(false, "★ " + a.optString("title") + "\n" + a.optString("genres") + "\nTap to open series", a);
             }
         });
     }
