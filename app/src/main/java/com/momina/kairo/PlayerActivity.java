@@ -25,8 +25,9 @@ public class PlayerActivity extends AppCompatActivity {
         super.onCreate(b);
         uri = getIntent().getStringExtra("uri");
         if (uri == null || uri.isEmpty() || uri.contains("https://https://")) {
-            uri = "https://" + "googleapis.com";
+            uri = "https://" + "googleapis.com" + "/gtv-videos-bucket/sample/ForBiggerBlazes.mp4";
         }
+
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
