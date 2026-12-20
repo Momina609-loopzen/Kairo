@@ -553,6 +553,9 @@ public class MainActivity extends AppCompatActivity {
             return nodes.getJSONObject(0).getJSONObject("name").optString("full", "");
         }
         return "";
-    }
+    }    void toast(String s) { runOnUiThread(() -> Toast.makeText(this, s, Toast.LENGTH_SHORT).show()); }
+}
+
+
 
 
