@@ -194,20 +194,16 @@ public class DetailActivity extends AppCompatActivity {
     }
 
     private String getEpisodeStreamUrl(int epIndex) {
-        String base = "https://" + "googleapis.com" + "/gtv-videos-bucket/sample/";
-        String[] files = {
-                "ForBiggerBlazes.mp4",
-                "ForBiggerEscapes.mp4",
-                "ForBiggerFun.mp4",
-                "ForBiggerJoy.mp4",
-                "ForBiggerMeltdowns.mp4",
-                "Sintel.mp4",
-                "TearsOfSteel.mp4",
-                "ElephantsDream.mp4"
+        String[] streams = {
+                "https://storage.googleapis.com/exoplayer-test-media-0/BigBuckBunny_320x180.mp4",
+                "https://googleapis.com",
+                "https://googleapis.com",
+                "https://googleapis.com"
         };
-        int offset = Math.abs((animeId != null ? animeId.hashCode() : 0) + epIndex) % files.length;
-        return base + files[offset];
+        int offset = Math.abs((animeId != null ? animeId.hashCode() : 0) + epIndex) % 3;
+        return streams[offset];
     }
+
 
     private TextView sectionHeader(String text) {
         TextView tv = new TextView(this);
