@@ -689,3 +689,240 @@ public class MainActivity extends AppCompatActivity {
                 return card;
             }
         };
+        grid.setAdapter(adapter);
+        grid.setOnItemClickListener((p, v, i, id) -> {
+            if (tab == 2) showCharacterZoom(items.get(i));
+            else open(items.get(i));
+        });
+
+        grid.setOnScrollListener(new AbsListView.OnScrollListener() {
+            public void onScrollStateChanged(AbsListView view, int scrollState) {}
+            public void onScroll(AbsListView view, int firstVisible, int visibleCount, int totalCount) {
+                if (tab == 2 && !loadingMoreChars && totalCount > 0 && (firstVisible + visibleCount >= totalCount - 2)) {
+                    charPage++;
+                    loadCharacters(false);
+                }
+            }
+        });
+
+        swipeRefresh.addView(grid);
+        rootLayout.addView(swipeRefresh, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // 7. Bottom Navigation Bar
+        navRow = new LinearLayout(this);
+        navRow.setBackgroundColor(isLightTheme ? Color.parseColor("#FFFFFF") : Color.parseColor("#13151E"));
+        navRow.setOrientation(LinearLayout.HORIZONTAL);
+        navRow.setPadding(0, 22, 0, 22);
+
+        List<String> navLabels = Arrays.asList("Home", "For You", "Snap", "Library", "Profile");
+        for (int i = 0; i < navLabels.size(); i++) {
+            int n = i;
+            TextView navItem = new TextView(this);
+            navItem.setText(navLabels.get(i));
+            navItem.setGravity(Gravity.CENTER);
+            navItem.setTextSize(12.5f);
+            navItem.setTypeface(Typeface.DEFAULT_BOLD);
+            navItem.setOnClickListener(v -> show(n));
+            navRow.addView(navItem, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
+        rootLayout.addView(navRow);
+
+        setContentView(rootLayout);
+        show(0);
+    }
+
+    void show(int n) {
+        tab = n;
+        for (int i = 0; i < navRow.getChildCount(); i++) {
+            TextView tv = (TextView) navRow.getChildAt(i);
+            tv.setTextColor(i == n ? Color.parseColor("#7C4DFF") : Color.parseColor("#7A7A8C"));
+        }
+
+        btnSearchToggle.setVisibility(n == 0 ? View.VISIBLE : View.GONE);
+        if (n != 0) {
+            searchBox.setVisibility(View.GONE);
+            search.setText("");
+        }
+
+        chipScroll.setVisibility(n == 0 ? View.VISIBLE : View.GONE);
+        homeHeroCard.setVisibility(n == 0 ? View.VISIBLE : View.GONE);
+        snapTopContainer.setVisibility(n == 2 ? View.VISIBLE : View.GONE);
+        librarySubTabs.setVisibility(n == 3 ? View.VISIBLE : View.GONE);
+        libEmptyText.setVisibility(View.GONE);
+        profileContainer.setVisibility(n == 4 ? View.VISIBLE : View.GONE);
+        swipeRefresh.setVisibility(n == 4 ? View.GONE : View.VISIBLE);
+
+        if (n == 0) {
+            title.setText("KAIRO");
+            grid.setNumColumns(1);
+            highlightChips(0);
+            load(null, null, "AIRING", true);
+        } else if (n == 1) {
+            title.setText("FOR YOU");
+            grid.setNumColumns(2);
+            loadForYou();
+        } else if (n == 2) {
+            title.setText("SNAP ANIME");
+            grid.setNumColumns(3);
+            charPage = 1;
+            loadCharacters(true);
+        } else if (n == 3) {
+            title.setText("MY LIBRARY");
+            grid.setNumColumns(1);
+            refreshLibrary();
+        } else {
+            title.setText("PROFILE");
+            buildProfileView();
+        }
+    }
+
+    void refreshLibrary() {
+        for (int i = 0; i < librarySubTabs.getChildCount(); i++) {
+            TextView t = (TextView) librarySubTabs.getChildAt(i);
+            if (i == libMode) {
+                t.setTextColor(Color.WHITE);
+                t.setBackground(roundBox("#7C4DFF", null, 20f));
+            } else {
+                t.setTextColor(isLightTheme ? Color.parseColor("#5A5B6E") : Color.parseColor("#9E9EB3"));
+                t.setBackground(roundBox(isLightTheme ? "#FFFFFF" : "#161822", isLightTheme ? "#DCDCE6" : "#26293A", 20f));
+            }
+        }
+
+        items.clear();
+        if (libMode == 0) {
+            for (AnimeEntity e : dao.getHistory()) {
+                items.add(make(e.id, e.title, e.img, e.img, "Watched", e.info, e.genres, e.synopsis));
+            }
+        } else if (libMode == 1) {
+            for (AnimeEntity e : dao.getFavorites()) {
+                items.add(make(e.id, e.title, e.img, e.img, "Saved", e.info, e.genres, e.synopsis));
+            }
+        } else if (libMode == 2) {
+            File dlDir = getExternalFilesDir(Environment.DIRECTORY_MOVIES);
+            SharedPreferences dlThumbs = getSharedPreferences("kairo_dl_thumbs", MODE_PRIVATE);
+            File[] files = dlDir != null ? dlDir.listFiles() : null;
+            if (files != null) {
+                for (File f : files) {
+                    if (f.getName().endsWith(".mp4") && f.length() > 0) {
+                        String cleanTitle = f.getName().replace(".mp4", "").replace("_", " ");
+                        String thumbUrl = dlThumbs.getString(f.getName(), "");
+                        items.add(make("dl_" + f.getName(), cleanTitle, thumbUrl, thumbUrl, "Offline",
+                                Math.max(1, f.length() / (1024 * 1024)) + " MB • Downloaded", "Downloaded", "", "", "", "",
+                                Uri.fromFile(f).toString(), "", "", "", "", "", ""));
+                    }
+                }
+            }
+        } else {
+            for (String aid : commentDao.getCommentedAnimeIds()) {
+                AnimeEntity e = dao.getById(aid);
+                if (e != null) {
+                    int cnt = commentDao.getComments(aid).size();
+                    items.add(make(e.id, e.title, e.img, e.img, cnt + " Review" + (cnt > 1 ? "s" : ""),
+                            e.info, e.genres, e.synopsis));
+                }
+            }
+        }
+
+        if (items.isEmpty()) {
+            libEmptyText.setVisibility(View.VISIBLE);
+            if (libMode == 0) libEmptyText.setText("No watch history yet.\nOpen any anime to start tracking!");
+            else if (libMode == 1) libEmptyText.setText("No saved anime yet.\nTap the bookmark icon on any series to save it.");
+            else if (libMode == 2) libEmptyText.setText("No downloaded episodes yet.\nTap 'Download Episode Offline' on any anime page.");
+            else libEmptyText.setText("No commented anime yet.\nPost a review on any anime page to see it here.");
+        } else {
+            libEmptyText.setVisibility(View.GONE);
+        }
+
+        adapter.notifyDataSetChanged();
+        swipeRefresh.setRefreshing(false);
+    }
+
+    void removeLibraryItem(JSONObject a) {
+        String id = a.optString("id");
+        if (libMode == 2 && id.startsWith("dl_")) {
+            File f = new File(getExternalFilesDir(Environment.DIRECTORY_MOVIES), id.substring(3));
+            if (f.exists()) f.delete();
+            refreshLibrary();
+            toast("Offline download deleted");
+            return;
+        }
+        AnimeEntity e = dao.getById(id);
+        if (e != null) {
+            if (libMode == 0) e.isWatched = false;
+            else if (libMode == 1) e.isFavorite = false;
+            dao.upsert(e);
+            refreshLibrary();
+            toast("Removed from list");
+        }
+    }
+
+    void loadForYou() {
+        int id = ++request;
+        swipeRefresh.setRefreshing(true);
+        io.execute(() -> {
+            List<AnimeEntity> rawLiked = dao.getFavorites();
+            if (rawLiked.isEmpty()) rawLiked = dao.getHistory();
+
+            List<JSONObject> likedJson = new ArrayList<>();
+            for (AnimeEntity e : rawLiked) {
+                likedJson.add(make(e.id, e.title, e.img, e.img, "Liked", e.info, e.genres, e.synopsis));
+            }
+            String prefGenre = prefs.getString("pref_genre", "");
+            if (!prefGenre.isEmpty()) {
+                likedJson.add(make("pref_g", prefGenre, "", "", "Pref", "", prefGenre, prefGenre));
+            }
+
+            List<JSONObject> candidates = AnimeNetwork.fetchAnime(null, null, "SCORE");
+            List<JSONObject> ranked = likedJson.isEmpty() ? candidates : Recommender.rank(likedJson, candidates);
+
+            runOnUiThread(() -> {
+                if (id != request || tab != 1) return;
+                items.clear();
+                items.addAll(ranked);
+                adapter.notifyDataSetChanged();
+                swipeRefresh.setRefreshing(false);
+            });
+        });
+    }
+
+    void load(String q, String genre, String sort, boolean airing) {
+        int id = ++request;
+        swipeRefresh.setRefreshing(true);
+        io.execute(() -> {
+            List<JSONObject> combined = new ArrayList<>();
+            Set<String> seenIds = new HashSet<>();
+
+            // Put famous flagship series (JJK, Demon Slayer, Attack on Titan, Naruto) right at the top of default Home
+            if ((q == null || q.isEmpty()) && (genre == null || genre.isEmpty())) {
+                String[] flagship = {"Jujutsu Kaisen", "Demon Slayer", "Attack on Titan", "Naruto"};
+                for (String name : flagship) {
+                    List<JSONObject> topMatch = AnimeNetwork.fetchAnime(name, null, "POPULAR");
+                    if (!topMatch.isEmpty() && seenIds.add(topMatch.get(0).optString("id"))) {
+                        combined.add(topMatch.get(0));
+                    }
+                }
+            }
+
+            List<JSONObject> res = AnimeNetwork.fetchAnime(q, genre, sort);
+            for (JSONObject item : res) {
+                if (seenIds.add(item.optString("id"))) {
+                    combined.add(item);
+                }
+            }
+
+            runOnUiThread(() -> {
+                if (id != request) return;
+                items.clear();
+                items.addAll(combined);
+                if (!combined.isEmpty()) {
+                    featuredAnime = combined.get(0);
+                    heroTitle.setText(featuredAnime.optString("title"));
+                    heroMeta.setText("★ " + featuredAnime.optString("score", "8.9") + "  •  " + featuredAnime.optString("genres"));
+                    Glide.with(this).load(featuredAnime.optString("img")).placeholder(R.mipmap.ic_launcher).into(heroImg);
+                }
+                adapter.notifyDataSetChanged();
+                swipeRefresh.setRefreshing(false);
+            });
+        });
+    }
