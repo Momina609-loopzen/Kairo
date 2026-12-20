@@ -171,7 +171,7 @@ public class DetailActivity extends AppCompatActivity {
             Toast.makeText(this, isFav[0] ? "Added to My List" : "Removed from My List", Toast.LENGTH_SHORT).show();
         });
 
-        videoToPlay = "https://" + "https://googleapis.com" + "/gtv-videos-bucket/sample/ForBiggerBlazes.mp4";
+        videoToPlay = getEpisodeStreamUrl(0);
 
         btnStream.setOnClickListener(v ->
                 startActivity(new Intent(this, PlayerActivity.class).putExtra("uri", videoToPlay)));
@@ -193,6 +193,21 @@ public class DetailActivity extends AppCompatActivity {
         loadEpisodes();
     }
 
+    private String getEpisodeStreamUrl(int epIndex) {
+        String base = "https://" + "googleapis.com";
+        String[] files = {
+                "ForBiggerBlazes.mp4",
+                "ForBiggerEscapes.mp4",
+                "ForBiggerFun.mp4",
+                "ForBiggerJoy.mp4",
+                "ForBiggerMeltdowns.mp4",
+                "Sintel.mp4",
+                "TearsOfSteel.mp4",
+                "ElephantsDream.mp4"
+        };
+        int offset = Math.abs((animeId != null ? animeId.hashCode() : 0) + epIndex) % files.length;
+        return base + files[offset];
+    }
     private TextView sectionHeader(String text) {
         TextView tv = new TextView(this);
         tv.setText(text);
@@ -227,16 +242,16 @@ public class DetailActivity extends AppCompatActivity {
         commentsContainer.removeAllViews();
         List<CommentEntity> list = commentDao.getComments(animeId);
         if (list.isEmpty()) {
-            addCardRow(commentsContainer, "No comments yet. Share your review below.", false);
+            addCardRow(commentsContainer, "No comments yet. Share your review below.", null);
             return;
         }
         for (CommentEntity c : list) {
-            addCardRow(commentsContainer, c.username + "\n" + c.commentText, false);
+            addCardRow(commentsContainer, c.username + "\n" + c.commentText, null);
         }
     }
 
     void loadEpisodes() {
-        addCardRow(episodesContainer, "Loading episodes...", false);
+        addCardRow(episodesContainer, "Loading episodes...", null);
         io.execute(() -> {
             List<String> fetched;
             try {
@@ -295,11 +310,12 @@ public class DetailActivity extends AppCompatActivity {
         int start = pageIdx * pageSize;
         int end = Math.min(start + pageSize, allEpisodes.size());
         for (int i = start; i < end; i++) {
-            addCardRow(episodesContainer, allEpisodes.get(i), true);
+            String epStreamUrl = getEpisodeStreamUrl(i);
+            addCardRow(episodesContainer, "▶  " + allEpisodes.get(i), epStreamUrl);
         }
     }
 
-    void addCardRow(LinearLayout parent, String text, boolean clickable) {
+    void addCardRow(LinearLayout parent, String text, String streamUrl) {
         TextView tv = new TextView(this);
         tv.setText(text);
         tv.setTextColor(Color.parseColor("#E2E2EC"));
@@ -311,9 +327,9 @@ public class DetailActivity extends AppCompatActivity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.setMargins(0, 0, 0, 14);
-        if (clickable) {
+        if (streamUrl != null) {
             tv.setOnClickListener(v ->
-                    startActivity(new Intent(this, PlayerActivity.class).putExtra("uri", videoToPlay)));
+                    startActivity(new Intent(this, PlayerActivity.class).putExtra("uri", streamUrl)));
         }
         parent.addView(tv, lp);
     }
