@@ -245,9 +245,11 @@ public class MainActivity extends AppCompatActivity {
 
         heroImg = new ImageView(this);
         heroImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        heroImg.setBackground(roundBox("#1A1C29", "#BB86FC", 85f));
+        heroImg.setBackground(roundBox("#1A1C29", "#BB86FC", 82f));
         heroImg.setClipToOutline(true);
-        heroContent.addView(heroImg, new LinearLayout.LayoutParams(170, 170));
+        LinearLayout.LayoutParams hImgLp = new LinearLayout.LayoutParams(164, 164);
+        hImgLp.setMargins(12, 0, 14, 0);
+        heroContent.addView(heroImg, hImgLp);
 
         homeHeroCard.addView(heroContent, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
