@@ -437,6 +437,57 @@ public class MainActivity extends AppCompatActivity {
                     Glide.with(MainActivity.this).load(a.optString("img")).placeholder(R.drawable.fg).into(poster);
                     return card;
                 }
+                // 2-Column YouTube-Inspired Library Card (tab == 3)
+                if (tab == 3) {
+                    LinearLayout card = new LinearLayout(MainActivity.this);
+                    card.setOrientation(LinearLayout.VERTICAL);
+                    card.setBackground(roundBox("#151724", "#2E3248", 22f));
+                    card.setClipToOutline(true);
+
+                    FrameLayout thumbBox = new FrameLayout(MainActivity.this);
+                    ImageView thumb = new ImageView(MainActivity.this);
+                    thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                    thumbBox.addView(thumb, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 240));
+
+                    TextView statusPill = new TextView(MainActivity.this);
+                    statusPill.setText(a.optString("score", "Saved"));
+                    statusPill.setTextColor(Color.WHITE);
+                    statusPill.setTextSize(10f);
+                    statusPill.setTypeface(Typeface.DEFAULT_BOLD);
+                    statusPill.setPadding(14, 6, 14, 6);
+                    statusPill.setBackground(roundBox("#D97C4DFF", null, 12f));
+                    FrameLayout.LayoutParams pLp = new FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START);
+                    pLp.setMargins(12, 0, 0, 12);
+                    thumbBox.addView(statusPill, pLp);
+                    card.addView(thumbBox);
+
+                    LinearLayout meta = new LinearLayout(MainActivity.this);
+                    meta.setOrientation(LinearLayout.VERTICAL);
+                    meta.setPadding(18, 14, 18, 16);
+
+                    TextView tvTitle = new TextView(MainActivity.this);
+                    tvTitle.setText(a.optString("title"));
+                    tvTitle.setTextColor(Color.WHITE);
+                    tvTitle.setTextSize(13f);
+                    tvTitle.setTypeface(Typeface.DEFAULT_BOLD);
+                    tvTitle.setMaxLines(1);
+                    tvTitle.setEllipsize(TextUtils.TruncateAt.END);
+                    meta.addView(tvTitle);
+
+                    TextView tvSub = new TextView(MainActivity.this);
+                    tvSub.setText(a.optString("info", "Kairo Library"));
+                    tvSub.setTextColor(Color.parseColor("#9E9EB3"));
+                    tvSub.setTextSize(10.5f);
+                    tvSub.setMaxLines(1);
+                    tvSub.setEllipsize(TextUtils.TruncateAt.END);
+                    tvSub.setPadding(0, 4, 0, 0);
+                    meta.addView(tvSub);
+
+                    card.addView(meta);
+                    Glide.with(MainActivity.this).load(a.optString("img")).placeholder(R.drawable.fg).into(thumb);
+                    return card;
+                }
 
                 LinearLayout card = new LinearLayout(MainActivity.this);
                 card.setOrientation(LinearLayout.VERTICAL);
@@ -566,7 +617,6 @@ public class MainActivity extends AppCompatActivity {
         setContentView(root);
         show(0);
     }
-
     void show(int n) {
         tab = n;
         for (int i = 0; i < navRow.getChildCount(); i++) {
@@ -574,7 +624,6 @@ public class MainActivity extends AppCompatActivity {
             tv.setTextColor(i == n ? Color.parseColor("#BB86FC") : Color.parseColor("#7A7A8C"));
         }
 
-        // Show search button only on Home tab (hide on Snap and other tabs)
         btnSearchToggle.setVisibility(n == 0 ? View.VISIBLE : View.GONE);
         if (n != 0) {
             searchBox.setVisibility(View.GONE);
@@ -583,7 +632,9 @@ public class MainActivity extends AppCompatActivity {
 
         chipScroll.setVisibility(n == 0 ? View.VISIBLE : View.GONE);
         snapTopContainer.setVisibility(n == 2 ? View.VISIBLE : View.GONE);
-        action.setVisibility(n == 3 ? View.VISIBLE : View.GONE);
+        librarySubTabs.setVisibility(n == 3 ? View.VISIBLE : View.GONE);
+        libEmptyText.setVisibility(View.GONE);
+        action.setVisibility(View.GONE);
 
         if (n == 0) {
             title.setText("KAIRO");
@@ -600,28 +651,9 @@ public class MainActivity extends AppCompatActivity {
             charPage = 1;
             loadCharacters(true);
         } else if (n == 3) {
-            title.setText("LIBRARY");
-            grid.setNumColumns(1);
-            action.setText("Clear Watch History");
-            action.setOnClickListener(v -> {
-                dao.clearHistory();
-                show(3);
-                toast("History cleared");
-            });
-            items.clear();
-            Set<String> added = new HashSet<>();
-            for (AnimeEntity e : dao.getFavorites()) {
-                if (added.add(e.id)) {
-                    items.add(make(e.id, e.title, e.img, e.img, "Saved", e.info, e.genres, e.synopsis));
-                }
-            }
-            for (AnimeEntity e : dao.getHistory()) {
-                if (added.add(e.id)) {
-                    items.add(make(e.id, e.title, e.img, e.img, "Watched", e.info, e.genres, e.synopsis));
-                }
-            }
-            adapter.notifyDataSetChanged();
-            swipeRefresh.setRefreshing(false);
+            title.setText("MY LIBRARY");
+            grid.setNumColumns(2);
+            refreshLibrary();
         } else {
             title.setText("PROFILE");
             grid.setNumColumns(1);
@@ -636,6 +668,86 @@ public class MainActivity extends AppCompatActivity {
             swipeRefresh.setRefreshing(false);
         }
     }
+
+    void refreshLibrary() {
+        for (int i = 0; i < librarySubTabs.getChildCount(); i++) {
+            TextView t = (TextView) librarySubTabs.getChildAt(i);
+            if (i == libMode) {
+                t.setTextColor(Color.WHITE);
+                t.setBackground(roundBox("#7C4DFF", null, 20f));
+            } else {
+                t.setTextColor(Color.parseColor("#9E9EB3"));
+                t.setBackground(roundBox("#161822", "#26293A", 20f));
+            }
+        }
+
+        items.clear();
+        List<AnimeEntity> favs = dao.getFavorites();
+        List<AnimeEntity> hist = dao.getHistory();
+
+        // Show Clear History button ONLY on History tab when history is non-empty
+        if (libMode == 1 && !hist.isEmpty()) {
+            action.setVisibility(View.VISIBLE);
+            action.setText("Clear Watch History (" + hist.size() + ")");
+            action.setOnClickListener(v -> new androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle("Clear Watch History?")
+                    .setMessage("This will remove all watched episodes from your history.")
+                    .setPositiveButton("Clear", (d, w) -> {
+                        dao.clearHistory();
+                        refreshLibrary();
+                        toast("Watch history cleared");
+                    })
+                    .setNegativeButton("Cancel", null)
+                    .show());
+        } else {
+            action.setVisibility(View.GONE);
+        }
+
+        Set<String> seen = new HashSet<>();
+        if (libMode == 0 || libMode == 2) {
+            for (AnimeEntity e : favs) {
+                if (seen.add(e.id)) {
+                    items.add(make(e.id, e.title, e.img, e.img, "Saved", e.info, e.genres, e.synopsis));
+                }
+            }
+        }
+        if (libMode == 0 || libMode == 1) {
+            for (AnimeEntity e : hist) {
+                if (seen.add(e.id)) {
+                    items.add(make(e.id, e.title, e.img, e.img, "Watched", e.info, e.genres, e.synopsis));
+                }
+            }
+        }
+        if (libMode == 0 || libMode == 3) {
+            java.io.File dlDir = new java.io.File(
+                    android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "Kairo");
+            java.io.File[] files = dlDir.listFiles();
+            if (files != null) {
+                for (java.io.File f : files) {
+                    if (f.getName().endsWith(".mp4")) {
+                        String cleanTitle = f.getName().replace(".mp4", "").replace("_", " ");
+                        items.add(make("dl_" + f.getName(), cleanTitle, "", "", "Offline MP4",
+                                (f.length() / (1024 * 1024)) + " MB • Local Storage", "Downloaded", "", "", "", "",
+                                android.net.Uri.fromFile(f).toString(), "", "", "", "", "", ""));
+                    }
+                }
+            }
+        }
+
+        if (items.isEmpty()) {
+            libEmptyText.setVisibility(View.VISIBLE);
+            if (libMode == 1) libEmptyText.setText("No watch history yet.\nOpen any anime to start tracking!");
+            else if (libMode == 2) libEmptyText.setText("No saved anime yet.\nTap the bookmark icon on any series to save it here.");
+            else if (libMode == 3) libEmptyText.setText("No offline downloads found.\nTap 'Download Episode Offline' on any anime page.");
+            else libEmptyText.setText("Your Kairo Library is empty.\nSave anime, watch episodes, or download videos to see them here.");
+        } else {
+            libEmptyText.setVisibility(View.GONE);
+        }
+
+        adapter.notifyDataSetChanged();
+        swipeRefresh.setRefreshing(false);
+    }
+
 
     void loadForYou() {
         int id = ++request;
