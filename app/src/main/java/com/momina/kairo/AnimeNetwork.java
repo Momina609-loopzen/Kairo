@@ -162,6 +162,19 @@ public class AnimeNetwork {
         return out;
     }
 
+    public static String fetchLeadCharacterForMedia(int mediaId) throws Exception {
+        String gql = "query { Media(id: " + mediaId + ", type: ANIME) { " +
+                "characters(sort: ROLE, perPage: 1) { nodes { name { full } } } } }";
+        JSONArray nodes = new JSONObject(postGraphQL(gql))
+                .getJSONObject("data")
+                .getJSONObject("Media")
+                .getJSONObject("characters")
+                .getJSONArray("nodes");
+        if (nodes.length() > 0) {
+            return nodes.getJSONObject(0).getJSONObject("name").optString("full", "");
+        }
+        return "";
+    }
 
 
 }
