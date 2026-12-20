@@ -3,7 +3,12 @@ package com.momina.kairo;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -16,6 +21,7 @@ import androidx.media3.ui.PlayerView;
 
 public class PlayerActivity extends AppCompatActivity {
     private ExoPlayer player;
+    private WebView webPlayer;
     private String uri;
     private final float[] speeds = {1.0f, 1.25f, 1.5f, 2.0f, 0.5f};
     private int speedIndex = 0;
@@ -24,65 +30,90 @@ public class PlayerActivity extends AppCompatActivity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         uri = getIntent().getStringExtra("uri");
-        if (uri == null || uri.isEmpty() || !uri.contains("storage.googleapis.com")) {
-            uri = "https://storage.googleapis.com/exoplayer-test-media-0/BigBuckBunny_320x180.mp4";
+        String animeTitle = getIntent().getStringExtra("title");
+        if (uri == null || uri.isEmpty()) {
+            uri = "yt:VQGCKyvzIM4";
         }
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
 
-        player = new ExoPlayer.Builder(this).build();
-        PlayerView view = new PlayerView(this);
-        view.setBackgroundColor(Color.BLACK);
-        view.setPlayer(player);
-        root.addView(view, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        if (uri.startsWith("yt:")) {
+            String videoId = uri.substring(3).trim();
+            webPlayer = new WebView(this);
+            webPlayer.setBackgroundColor(Color.BLACK);
+            WebSettings ws = webPlayer.getSettings();
+            ws.setJavaScriptEnabled(true);
+            ws.setDomStorageEnabled(true);
+            ws.setMediaPlaybackRequiresUserGesture(false);
+            webPlayer.setWebChromeClient(new WebChromeClient());
+            webPlayer.setWebViewClient(new WebViewClient());
+
+            String embedUrl = "https://youtube.com" + videoId + "?autoplay=1&rel=0&modestbranding=1";
+            String html = "<html><body style='margin:0;padding:0;background:#000;'>" +
+                    "<iframe width='100%' height='100%' src='" + embedUrl + "' " +
+                    "frameborder='0' allow='autoplay; encrypted-media; fullscreen' allowfullscreen></iframe>" +
+                    "</body></html>";
+            webPlayer.loadDataWithBaseURL("https://youtube.com", html, "text/html", "UTF-8", null);
+            root.addView(webPlayer, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        } else {
+            player = new ExoPlayer.Builder(this).build();
+            PlayerView view = new PlayerView(this);
+            view.setBackgroundColor(Color.BLACK);
+            view.setPlayer(player);
+            root.addView(view, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+            player.addListener(new Player.Listener() {
+                @Override
+                public void onPlayerError(PlaybackException error) {
+                    Toast.makeText(PlayerActivity.this, "Playback error: Check internet or video file", Toast.LENGTH_SHORT).show();
+                }
+            });
+
+            player.setMediaItem(MediaItem.fromUri(uri));
+            player.prepare();
+            player.seekTo(getSharedPreferences("kairo", MODE_PRIVATE).getLong("pos" + uri, 0));
+            player.play();
+        }
 
         // Top-Left Back Button
         TextView btnBack = new TextView(this);
-        btnBack.setText("← Back");
+        btnBack.setText("← Back" + (animeTitle != null ? "  |  " + animeTitle : ""));
         btnBack.setTextColor(Color.WHITE);
         btnBack.setTextSize(13f);
+        btnBack.setMaxLines(1);
         btnBack.setPadding(32, 18, 32, 18);
         btnBack.setBackgroundResource(R.drawable.badge_rating);
         btnBack.setOnClickListener(v -> finish());
         FrameLayout.LayoutParams backLp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START);
-        backLp.setMargins(36, 44, 0, 0);
+        backLp.setMargins(36, 44, 180, 0);
         root.addView(btnBack, backLp);
 
-        // Top-Right Playback Speed Button (0.5x - 2.0x)
-        TextView btnSpeed = new TextView(this);
-        btnSpeed.setText("⚡ 1.0x");
-        btnSpeed.setTextColor(Color.WHITE);
-        btnSpeed.setTextSize(13f);
-        btnSpeed.setPadding(32, 18, 32, 18);
-        btnSpeed.setBackgroundResource(R.drawable.badge_rating);
-        btnSpeed.setOnClickListener(v -> {
-            speedIndex = (speedIndex + 1) % speeds.length;
-            float s = speeds[speedIndex];
-            player.setPlaybackSpeed(s);
-            btnSpeed.setText("⚡ " + s + "x");
-            Toast.makeText(this, "Speed: " + s + "x", Toast.LENGTH_SHORT).show();
-        });
-        FrameLayout.LayoutParams speedLp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
-        speedLp.setMargins(0, 44, 36, 0);
-        root.addView(btnSpeed, speedLp);
+        // Top-Right Playback Speed Button (Visible for ExoPlayer streams)
+        if (player != null) {
+            TextView btnSpeed = new TextView(this);
+            btnSpeed.setText("⚡ 1.0x");
+            btnSpeed.setTextColor(Color.WHITE);
+            btnSpeed.setTextSize(13f);
+            btnSpeed.setPadding(32, 18, 32, 18);
+            btnSpeed.setBackgroundResource(R.drawable.badge_rating);
+            btnSpeed.setOnClickListener(v -> {
+                speedIndex = (speedIndex + 1) % speeds.length;
+                float s = speeds[speedIndex];
+                player.setPlaybackSpeed(s);
+                btnSpeed.setText("⚡ " + s + "x");
+                Toast.makeText(this, "Speed: " + s + "x", Toast.LENGTH_SHORT).show();
+            });
+            FrameLayout.LayoutParams speedLp = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
+            speedLp.setMargins(0, 44, 36, 0);
+            root.addView(btnSpeed, speedLp);
+        }
 
         setContentView(root);
-
-        player.addListener(new Player.Listener() {
-            @Override
-            public void onPlayerError(PlaybackException error) {
-                Toast.makeText(PlayerActivity.this, "Playback error: Check internet connection", Toast.LENGTH_SHORT).show();
-            }
-        });
-
-        player.setMediaItem(MediaItem.fromUri(uri));
-        player.prepare();
-        player.seekTo(getSharedPreferences("kairo", MODE_PRIVATE).getLong("pos" + uri, 0));
-        player.play();
     }
 
     @Override
@@ -93,6 +124,9 @@ public class PlayerActivity extends AppCompatActivity {
             getSharedPreferences("kairo", MODE_PRIVATE).edit().putLong("pos" + uri, pos).apply();
             player.pause();
         }
+        if (webPlayer != null) {
+            webPlayer.onPause();
+        }
     }
 
     @Override
@@ -101,6 +135,10 @@ public class PlayerActivity extends AppCompatActivity {
         if (player != null) {
             player.release();
             player = null;
+        }
+        if (webPlayer != null) {
+            webPlayer.destroy();
+            webPlayer = null;
         }
     }
 }
