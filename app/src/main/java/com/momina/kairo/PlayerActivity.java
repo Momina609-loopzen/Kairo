@@ -3,7 +3,6 @@ package com.momina.kairo;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.Gravity;
-import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
@@ -45,16 +44,21 @@ public class PlayerActivity extends AppCompatActivity {
             WebSettings ws = webPlayer.getSettings();
             ws.setJavaScriptEnabled(true);
             ws.setDomStorageEnabled(true);
+            ws.setLoadWithOverviewMode(true);
+            ws.setUseWideViewPort(true);
             ws.setMediaPlaybackRequiresUserGesture(false);
+            ws.setUserAgentString("Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36");
             webPlayer.setWebChromeClient(new WebChromeClient());
             webPlayer.setWebViewClient(new WebViewClient());
 
-            String embedUrl = "https://youtube.com" + videoId + "?autoplay=1&rel=0&modestbranding=1";
-            String html = "<html><body style='margin:0;padding:0;background:#000;'>" +
-                    "<iframe width='100%' height='100%' src='" + embedUrl + "' " +
-                    "frameborder='0' allow='autoplay; encrypted-media; fullscreen' allowfullscreen></iframe>" +
+            String ytEmbed = "https://" + "youtube.com" + videoId + "?autoplay=1&playsinline=1&rel=0";
+            String html = "<!DOCTYPE html><html><head>" +
+                    "<meta name='viewport' content='width=device-width, initial-scale=1.0'>" +
+                    "<style>html,body{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden;}" +
+                    "iframe{width:100%;height:100%;border:0;}</style></head><body>" +
+                    "<iframe src='" + ytEmbed + "' allow='autoplay; encrypted-media; fullscreen' allowfullscreen></iframe>" +
                     "</body></html>";
-            webPlayer.loadDataWithBaseURL("https://youtube.com", html, "text/html", "UTF-8", null);
+            webPlayer.loadDataWithBaseURL("https://" + "youtube.com", html, "text/html", "UTF-8", null);
             root.addView(webPlayer, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         } else {
