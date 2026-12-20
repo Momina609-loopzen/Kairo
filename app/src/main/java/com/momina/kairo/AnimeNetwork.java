@@ -127,4 +127,41 @@ public class AnimeNetwork {
         }
         return episodesList;
     }
+    public static List<JSONObject> fetchCharacters(int page) throws Exception {
+        String gql = "query { Page(page: " + page + ", perPage: 16) { characters(sort: FAVOURITES_DESC) { " +
+                "id name { full } image { large } description(asHtml: false) " +
+                "media(sort: POPULARITY_DESC, perPage: 1) { nodes { title { english romaji } } } } } }";
+
+        JSONArray chars = new JSONObject(postGraphQL(gql))
+                .getJSONObject("data")
+                .getJSONObject("Page")
+                .getJSONArray("characters");
+
+        List<JSONObject> out = new ArrayList<>();
+        for (int i = 0; i < chars.length(); i++) {
+            JSONObject c = chars.getJSONObject(i);
+            String name = c.getJSONObject("name").optString("full", "Character");
+            String img = c.getJSONObject("image").optString("large", "");
+            String bio = c.isNull("description") ? "Popular anime character." : c.getString("description").replaceAll("<[^>]*>", "");
+            if (bio.length() > 260) bio = bio.substring(0, 260) + "...";
+
+            String series = "Popular Series";
+            JSONArray nodes = c.getJSONObject("media").optJSONArray("nodes");
+            if (nodes != null && nodes.length() > 0) {
+                JSONObject t = nodes.getJSONObject(0).getJSONObject("title");
+                series = !t.isNull("english") ? t.getString("english") : t.optString("romaji", "Anime Series");
+            }
+
+            out.add(MainActivity.make(
+                    "char_name", name,
+                    "series", series,
+                    "img", img,
+                    "bio", bio
+            ));
+        }
+        return out;
+    }
+
+
+
 }
