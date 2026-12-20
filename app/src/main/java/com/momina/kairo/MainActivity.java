@@ -541,6 +541,8 @@ public class MainActivity extends AppCompatActivity {
         setContentView(root);
         show(0);
     }
+
+
     void toast(String s) { runOnUiThread(() -> Toast.makeText(this, s, Toast.LENGTH_SHORT).show()); }
 }
 
