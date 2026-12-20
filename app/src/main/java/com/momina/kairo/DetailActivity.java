@@ -194,7 +194,7 @@ public class DetailActivity extends AppCompatActivity {
     }
 
     private String getEpisodeStreamUrl(int epIndex) {
-        String base = "https://" + "googleapis.com";
+        String base = "https://" + "googleapis.com" + "/gtv-videos-bucket/sample/";
         String[] files = {
                 "ForBiggerBlazes.mp4",
                 "ForBiggerEscapes.mp4",
@@ -208,6 +208,7 @@ public class DetailActivity extends AppCompatActivity {
         int offset = Math.abs((animeId != null ? animeId.hashCode() : 0) + epIndex) % files.length;
         return base + files[offset];
     }
+
     private TextView sectionHeader(String text) {
         TextView tv = new TextView(this);
         tv.setText(text);
