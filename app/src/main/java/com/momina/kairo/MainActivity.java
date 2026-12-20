@@ -916,16 +916,18 @@ public class MainActivity extends AppCompatActivity {
             runOnUiThread(() -> {
                 if (id != request) return;
                 items.clear();
-                items.addAll(combined);
                 if (!combined.isEmpty()) {
                     featuredAnime = combined.get(0);
                     heroTitle.setText(featuredAnime.optString("title"));
                     heroMeta.setText("★ " + featuredAnime.optString("score", "8.9") + "  •  " + featuredAnime.optString("genres"));
                     Glide.with(this).load(featuredAnime.optString("img")).placeholder(R.mipmap.ic_launcher).into(heroImg);
+                    if (combined.size() > 1) items.addAll(combined.subList(1, combined.size()));
+                    else items.addAll(combined);
                 }
                 adapter.notifyDataSetChanged();
                 swipeRefresh.setRefreshing(false);
             });
+
         });
     }
     void buildProfileView() {
