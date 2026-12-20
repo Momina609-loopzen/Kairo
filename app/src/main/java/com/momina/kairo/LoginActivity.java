@@ -1,6 +1,5 @@
 package com.momina.kairo;
 
-import android.accounts.AccountManager;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
@@ -20,19 +19,34 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import com.google.android.gms.auth.api.signin.GoogleSignIn;
+import com.google.android.gms.auth.api.signin.GoogleSignInAccount;
+import com.google.android.gms.auth.api.signin.GoogleSignInClient;
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
+import com.google.android.gms.common.api.ApiException;
+import com.google.android.gms.tasks.Task;
+import com.google.firebase.auth.AuthCredential;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.auth.GoogleAuthProvider;
+import com.google.firebase.auth.UserProfileChangeRequest;
 
 public class LoginActivity extends AppCompatActivity {
     private boolean isSignUpMode = false;
     private SharedPreferences prefs;
+    private FirebaseAuth mAuth;
+    private GoogleSignInClient googleSignInClient;
 
-    private final ActivityResultLauncher<Intent> googlePicker =
+    private final ActivityResultLauncher<Intent> googleLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
-                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
-                    String email = result.getData().getStringExtra(AccountManager.KEY_ACCOUNT_NAME);
-                    if (email != null && !email.isEmpty()) {
-                        String name = email.contains("@") ? email.substring(0, email.indexOf('@')) : "Kairo User";
-                        completeLogin(name, email, "Google Account");
+                Task<GoogleSignInAccount> task = GoogleSignIn.getSignedInAccountFromIntent(result.getData());
+                try {
+                    GoogleSignInAccount account = task.getResult(ApiException.class);
+                    if (account != null && account.getIdToken() != null) {
+                        firebaseAuthWithGoogle(account);
                     }
+                } catch (ApiException e) {
+                    Toast.makeText(this, "Google Sign-In failed: " + e.getStatusCode(), Toast.LENGTH_SHORT).show();
                 }
             });
 
@@ -40,6 +54,20 @@ public class LoginActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         prefs = getSharedPreferences("kairo_auth", MODE_PRIVATE);
+        mAuth = FirebaseAuth.getInstance();
+
+        // Auto-skip login if already authenticated
+        if (mAuth.getCurrentUser() != null || prefs.getBoolean("is_logged_in", false)) {
+            startActivity(new Intent(this, MainActivity.class));
+            finish();
+            return;
+        }
+
+        GoogleSignInOptions gso = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+                .requestIdToken(getString(R.string.default_web_client_id))
+                .requestEmail()
+                .build();
+        googleSignInClient = GoogleSignIn.getClient(this, gso);
 
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(Color.parseColor("#0B0C10"));
@@ -59,7 +87,7 @@ public class LoginActivity extends AppCompatActivity {
         root.addView(brand);
 
         TextView subtitle = new TextView(this);
-        subtitle.setText("Sign in to access your anime watchlist and AI feed");
+        subtitle.setText("Sign in with Firebase to access your anime watchlist & AI feed");
         subtitle.setTextColor(Color.parseColor("#9E9EB3"));
         subtitle.setTextSize(13f);
         subtitle.setGravity(Gravity.CENTER);
@@ -75,7 +103,7 @@ public class LoginActivity extends AppCompatActivity {
         EditText etEmail = createInput("Email Address", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
         root.addView(etEmail);
 
-        EditText etPassword = createInput("Password", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        EditText etPassword = createInput("Password (min 6 chars)", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         root.addView(etPassword);
 
         Button btnPrimary = createButton("Sign In", "#7C4DFF", "#FFFFFF");
@@ -97,10 +125,10 @@ public class LoginActivity extends AppCompatActivity {
         tvToggle.setOnClickListener(v -> {
             isSignUpMode = !isSignUpMode;
             etName.setVisibility(isSignUpMode ? View.VISIBLE : View.GONE);
-            btnPrimary.setText(isSignUpMode ? "Create Account" : "Sign In");
+            btnPrimary.setText(isSignUpMode ? "Create Firebase Account" : "Sign In");
             subtitle.setText(isSignUpMode
-                    ? "Create your Kairo account to track anime series"
-                    : "Sign in to access your anime watchlist and AI feed");
+                    ? "Create your Kairo cloud account to track anime series"
+                    : "Sign in with Firebase to access your anime watchlist & AI feed");
             tvToggle.setText(isSignUpMode
                     ? "Already have an account? Sign In"
                     : "Don't have an account? Create Account");
@@ -109,66 +137,100 @@ public class LoginActivity extends AppCompatActivity {
         btnPrimary.setOnClickListener(v -> {
             String email = etEmail.getText().toString().trim();
             String pass = etPassword.getText().toString().trim();
-            String name = etName.getText().toString().trim();
+            String nameInput = etName.getText().toString().trim();
 
             if (email.isEmpty() || !email.contains("@")) {
                 Toast.makeText(this, "Please enter a valid email address", Toast.LENGTH_SHORT).show();
                 return;
             }
-            if (pass.length() < 4) {
-                Toast.makeText(this, "Password must be at least 4 characters", Toast.LENGTH_SHORT).show();
+            if (pass.length() < 6) {
+                Toast.makeText(this, "Password must be at least 6 characters", Toast.LENGTH_SHORT).show();
                 return;
             }
 
+            btnPrimary.setEnabled(false);
             if (isSignUpMode) {
-                if (name.isEmpty()) name = email.substring(0, email.indexOf('@'));
-                prefs.edit()
-                        .putString("reg_name", name)
-                        .putString("reg_email", email)
-                        .putString("reg_pass", pass)
-                        .apply();
-                completeLogin(name, email, "Email Account");
+                String finalName = nameInput.isEmpty() ? email.substring(0, email.indexOf('@')) : nameInput;
+                mAuth.createUserWithEmailAndPassword(email, pass)
+                        .addOnSuccessListener(authResult -> {
+                            FirebaseUser user = authResult.getUser();
+                            if (user != null) {
+                                user.updateProfile(new UserProfileChangeRequest.Builder().setDisplayName(finalName).build());
+                            }
+                            completeLogin(finalName, email, "Firebase Email");
+                        })
+                        .addOnFailureListener(e -> {
+                            btnPrimary.setEnabled(true);
+                            Toast.makeText(this, "Sign Up failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                        });
             } else {
-                String savedEmail = prefs.getString("reg_email", "");
-                String savedPass = prefs.getString("reg_pass", "");
-                String savedName = prefs.getString("reg_name", email.substring(0, email.indexOf('@')));
-
-                if (!savedEmail.isEmpty() && (!savedEmail.equalsIgnoreCase(email) || !savedPass.equals(pass))) {
-                    Toast.makeText(this, "Invalid email or password", Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                completeLogin(savedName, email, "Email Account");
+                mAuth.signInWithEmailAndPassword(email, pass)
+                        .addOnSuccessListener(authResult -> {
+                            FirebaseUser user = authResult.getUser();
+                            String name = (user != null && user.getDisplayName() != null && !user.getDisplayName().isEmpty())
+                                    ? user.getDisplayName()
+                                    : email.substring(0, email.indexOf('@'));
+                            completeLogin(name, email, "Firebase Email");
+                        })
+                        .addOnFailureListener(e -> {
+                            btnPrimary.setEnabled(true);
+                            Toast.makeText(this, "Login failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                        });
             }
         });
 
-        btnGoogle.setOnClickListener(v -> {
-            Intent intent = AccountManager.newChooseAccountIntent(
-                    null, null, new String[]{"com.google"}, null, null, null, null);
-            googlePicker.launch(intent);
-        });
+        btnGoogle.setOnClickListener(v -> googleLauncher.launch(googleSignInClient.getSignInIntent()));
 
         scroll.addView(root);
         setContentView(scroll);
     }
 
+    private void firebaseAuthWithGoogle(GoogleSignInAccount acct) {
+        AuthCredential credential = GoogleAuthProvider.getCredential(acct.getIdToken(), null);
+        mAuth.signInWithCredential(credential)
+                .addOnSuccessListener(authResult -> {
+                    String name = acct.getDisplayName() != null ? acct.getDisplayName() : "Kairo User";
+                    String email = acct.getEmail() != null ? acct.getEmail() : "";
+                    if (acct.getPhotoUrl() != null && prefs.getString("user_avatar", "").isEmpty()) {
+                        prefs.edit().putString("user_avatar", acct.getPhotoUrl().toString()).apply();
+                    }
+                    completeLogin(name, email, "Firebase Google");
+                })
+                .addOnFailureListener(e ->
+                        Toast.makeText(this, "Firebase Google Auth failed: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+    }
+
+    private void completeLogin(String name, String email, String provider) {
+        prefs.edit()
+                .putBoolean("is_logged_in", true)
+                .putString("user_name", name)
+                .putString("user_email", email)
+                .putString("auth_provider", provider)
+                .apply();
+        Toast.makeText(this, "Welcome, " + name + "!", Toast.LENGTH_SHORT).show();
+        startActivity(new Intent(this, MainActivity.class));
+        finish();
+    }
+
     private EditText createInput(String hint, int inputType) {
         EditText et = new EditText(this);
         et.setHint(hint);
-        et.setInputType(inputType);
-        et.setTextColor(Color.WHITE);
         et.setHintTextColor(Color.parseColor("#7A7A8C"));
+        et.setTextColor(Color.WHITE);
         et.setTextSize(14f);
-        et.setPadding(40, 34, 40, 34);
+        et.setInputType(inputType);
+        et.setSingleLine(true);
+        et.setPadding(40, 32, 40, 32);
 
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(Color.parseColor("#161822"));
-        bg.setCornerRadius(28f);
+        bg.setCornerRadius(24f);
         bg.setStroke(2, Color.parseColor("#2A2D3E"));
         et.setBackground(bg);
 
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(0, 0, 0, 26);
+        lp.setMargins(0, 0, 0, 24);
         et.setLayoutParams(lp);
         return et;
     }
@@ -176,31 +238,21 @@ public class LoginActivity extends AppCompatActivity {
     private Button createButton(String text, String bgHex, String textHex) {
         Button btn = new Button(this);
         btn.setText(text);
-        btn.setAllCaps(false);
         btn.setTextColor(Color.parseColor(textHex));
         btn.setTextSize(14f);
         btn.setTypeface(Typeface.DEFAULT_BOLD);
-        btn.setPadding(32, 34, 32, 34);
+        btn.setAllCaps(false);
+        btn.setPadding(32, 28, 32, 28);
 
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(Color.parseColor(bgHex));
-        bg.setCornerRadius(28f);
+        bg.setCornerRadius(24f);
         btn.setBackground(bg);
 
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(0, 8, 0, 20);
+        lp.setMargins(0, 8, 0, 16);
         btn.setLayoutParams(lp);
         return btn;
-    }
-
-    private void completeLogin(String name, String email, String method) {
-        prefs.edit()
-                .putString("user_name", name)
-                .putString("user_email", email)
-                .putString("auth_method", method)
-                .apply();
-        startActivity(new Intent(this, MainActivity.class));
-        finish();
     }
 }
