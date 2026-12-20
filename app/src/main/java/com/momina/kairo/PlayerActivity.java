@@ -9,6 +9,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.media3.common.MediaItem;
+import androidx.media3.common.PlaybackException;
+import androidx.media3.common.Player;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.ui.PlayerView;
 
@@ -22,11 +24,9 @@ public class PlayerActivity extends AppCompatActivity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         uri = getIntent().getStringExtra("uri");
-        if (uri == null || !uri.startsWith("http")) {
-            uri = "https://googleapis.com"
-                    + "/gtv-videos-bucket/sample/ForBiggerBlazes.mp4";
+        if (uri == null || uri.isEmpty() || uri.contains("https://https://")) {
+            uri = "https://" + "googleapis.com";
         }
-
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
@@ -71,6 +71,13 @@ public class PlayerActivity extends AppCompatActivity {
         root.addView(btnSpeed, speedLp);
 
         setContentView(root);
+
+        player.addListener(new Player.Listener() {
+            @Override
+            public void onPlayerError(PlaybackException error) {
+                Toast.makeText(PlayerActivity.this, "Playback error: Check internet or video source", Toast.LENGTH_SHORT).show();
+            }
+        });
 
         player.setMediaItem(MediaItem.fromUri(uri));
         player.prepare();
