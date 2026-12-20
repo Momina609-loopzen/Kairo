@@ -24,10 +24,9 @@ public class PlayerActivity extends AppCompatActivity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         uri = getIntent().getStringExtra("uri");
-        if (uri == null || uri.isEmpty() || uri.contains("https://https://")) {
-            uri = "https://" + "googleapis.com" + "/gtv-videos-bucket/sample/ForBiggerBlazes.mp4";
+        if (uri == null || uri.isEmpty() || !uri.contains("storage.googleapis.com")) {
+            uri = "https://storage.googleapis.com/exoplayer-test-media-0/BigBuckBunny_320x180.mp4";
         }
-
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
@@ -76,7 +75,7 @@ public class PlayerActivity extends AppCompatActivity {
         player.addListener(new Player.Listener() {
             @Override
             public void onPlayerError(PlaybackException error) {
-                Toast.makeText(PlayerActivity.this, "Playback error: Check internet or video source", Toast.LENGTH_SHORT).show();
+                Toast.makeText(PlayerActivity.this, "Playback error: Check internet connection", Toast.LENGTH_SHORT).show();
             }
         });
 
@@ -101,6 +100,7 @@ public class PlayerActivity extends AppCompatActivity {
         super.onDestroy();
         if (player != null) {
             player.release();
+            player = null;
         }
     }
 }
