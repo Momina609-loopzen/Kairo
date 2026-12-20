@@ -9,7 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 public class AnimeNetwork {
-    private static final String ANILIST_URL = "https://anilist.co";
+    private static final String ANILIST_URL = "https://" + "graphql.anilist.co";
     private static SharedPreferences cachePrefs;
 
     public static void initCache(Context ctx) {

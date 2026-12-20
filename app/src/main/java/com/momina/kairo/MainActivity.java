@@ -668,7 +668,8 @@ public class MainActivity extends AppCompatActivity {
             try {
                 ByteArrayOutputStream baos = new ByteArrayOutputStream();
                 bmp.compress(Bitmap.CompressFormat.JPEG, 85, baos);
-                HttpURLConnection c = (HttpURLConnection) new URL("https://trace.moe").openConnection();
+                HttpURLConnection c = (HttpURLConnection) new URL("https://" + "api.trace.moe/search").openConnection();
+
                 c.setRequestMethod("POST");
                 c.setRequestProperty("Content-Type", "image/jpeg");
                 c.setConnectTimeout(10000);
