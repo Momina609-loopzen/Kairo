@@ -489,3 +489,155 @@ public class MainActivity extends AppCompatActivity {
                 return card;
             }
         };
+        grid.setAdapter(adapter);
+        grid.setOnItemClickListener((p, v, i, id) -> {
+            if (tab == 2) showCharacterZoom(items.get(i));
+            else open(items.get(i));
+        });
+
+        grid.setOnScrollListener(new AbsListView.OnScrollListener() {
+            public void onScrollStateChanged(AbsListView view, int scrollState) {}
+            public void onScroll(AbsListView view, int firstVisible, int visibleCount, int totalCount) {
+                if (tab == 2 && !loadingMoreChars && totalCount > 0 && (firstVisible + visibleCount >= totalCount - 2)) {
+                    charPage++;
+                    loadCharacters(false);
+                }
+            }
+        });
+
+        swipeRefresh.addView(grid);
+        root.addView(swipeRefresh, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // 7. Clean Bottom Navigation Bar
+        navRow = new LinearLayout(this);
+        navRow.setBackgroundColor(Color.parseColor("#13151E"));
+        navRow.setOrientation(LinearLayout.HORIZONTAL);
+        navRow.setPadding(0, 22, 0, 22);
+
+        List<String> navLabels = Arrays.asList("Home", "For You", "Snap", "Library", "Profile");
+        for (int i = 0; i < navLabels.size(); i++) {
+            int n = i;
+            TextView navItem = new TextView(this);
+            navItem.setText(navLabels.get(i));
+            navItem.setGravity(Gravity.CENTER);
+            navItem.setTextSize(12.5f);
+            navItem.setTypeface(Typeface.DEFAULT_BOLD);
+            navItem.setOnClickListener(v -> show(n));
+            navRow.addView(navItem, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
+        root.addView(navRow);
+
+        setContentView(root);
+        show(0);
+    }
+
+    void show(int n) {
+        tab = n;
+        for (int i = 0; i < navRow.getChildCount(); i++) {
+            TextView tv = (TextView) navRow.getChildAt(i);
+            tv.setTextColor(i == n ? Color.parseColor("#BB86FC") : Color.parseColor("#7A7A8C"));
+        }
+
+        // Show search button only on Home tab (hide on Snap and other tabs)
+        btnSearchToggle.setVisibility(n == 0 ? View.VISIBLE : View.GONE);
+        if (n != 0) {
+            searchBox.setVisibility(View.GONE);
+            search.setText("");
+        }
+
+        chipScroll.setVisibility(n == 0 ? View.VISIBLE : View.GONE);
+        snapTopContainer.setVisibility(n == 2 ? View.VISIBLE : View.GONE);
+        action.setVisibility(n == 3 ? View.VISIBLE : View.GONE);
+
+        if (n == 0) {
+            title.setText("KAIRO");
+            grid.setNumColumns(1);
+            highlightChips(0);
+            load(null, null, "AIRING", true);
+        } else if (n == 1) {
+            title.setText("FOR YOU");
+            grid.setNumColumns(2);
+            loadForYou();
+        } else if (n == 2) {
+            title.setText("SNAP ANIME");
+            grid.setNumColumns(3);
+            charPage = 1;
+            loadCharacters(true);
+        } else if (n == 3) {
+            title.setText("LIBRARY");
+            grid.setNumColumns(1);
+            action.setText("Clear Watch History");
+            action.setOnClickListener(v -> {
+                dao.clearHistory();
+                show(3);
+                toast("History cleared");
+            });
+            items.clear();
+            Set<String> added = new HashSet<>();
+            for (AnimeEntity e : dao.getFavorites()) {
+                if (added.add(e.id)) {
+                    items.add(make(e.id, e.title, e.img, e.img, "Saved", e.info, e.genres, e.synopsis));
+                }
+            }
+            for (AnimeEntity e : dao.getHistory()) {
+                if (added.add(e.id)) {
+                    items.add(make(e.id, e.title, e.img, e.img, "Watched", e.info, e.genres, e.synopsis));
+                }
+            }
+            adapter.notifyDataSetChanged();
+            swipeRefresh.setRefreshing(false);
+        } else {
+            title.setText("PROFILE");
+            grid.setNumColumns(1);
+            items.clear();
+            int favCount = dao.getFavorites().size();
+            int histCount = dao.getHistory().size();
+            String userName = getSharedPreferences("kairo_auth", MODE_PRIVATE).getString("user_name", "Otaku Explorer");
+            items.add(make("p1", userName, "", "", "Stats",
+                    "Favorites: " + favCount + "  •  Watched: " + histCount,
+                    "AI Recommendations Active", "Personalized via TF-IDF & Cosine Similarity."));
+            adapter.notifyDataSetChanged();
+            swipeRefresh.setRefreshing(false);
+        }
+    }
+
+    void loadForYou() {
+        int id = ++request;
+        swipeRefresh.setRefreshing(true);
+        io.execute(() -> {
+            List<AnimeEntity> rawLiked = dao.getFavorites();
+            if (rawLiked.isEmpty()) rawLiked = dao.getHistory();
+
+            List<JSONObject> likedJson = new ArrayList<>();
+            for (AnimeEntity e : rawLiked) {
+                likedJson.add(make(e.id, e.title, e.img, e.img, "Liked", e.info, e.genres, e.synopsis));
+            }
+
+            List<JSONObject> candidates = AnimeNetwork.fetchAnime(null, null, "SCORE");
+            List<JSONObject> ranked = likedJson.isEmpty() ? candidates : Recommender.rank(likedJson, candidates);
+
+            runOnUiThread(() -> {
+                if (id != request || tab != 1) return;
+                items.clear();
+                items.addAll(ranked);
+                adapter.notifyDataSetChanged();
+                swipeRefresh.setRefreshing(false);
+            });
+        });
+    }
+
+    void load(String q, String genre, String sort, boolean airing) {
+        int id = ++request;
+        swipeRefresh.setRefreshing(true);
+        io.execute(() -> {
+            List<JSONObject> res = AnimeNetwork.fetchAnime(q, genre, sort);
+            runOnUiThread(() -> {
+                if (id != request) return;
+                items.clear();
+                items.addAll(res);
+                adapter.notifyDataSetChanged();
+                swipeRefresh.setRefreshing(false);
+            });
+        });
+    }
