@@ -599,3 +599,208 @@ public class MainActivity extends AppCompatActivity {
                 return card;
             }
         };
+
+        grid.setAdapter(adapter);
+        grid.setOnItemClickListener((p, v, i, id) -> {
+            if (tab == 2) showCharacterZoom(items.get(i));
+            else open(items.get(i));
+        });
+
+        grid.setOnScrollListener(new AbsListView.OnScrollListener() {
+            public void onScrollStateChanged(AbsListView view, int scrollState) {}
+            public void onScroll(AbsListView view, int firstVisible, int visibleCount, int totalCount) {
+                if (tab == 2 && !loadingMoreChars && totalCount > 0 && (firstVisible + visibleCount >= totalCount - 2)) {
+                    charPage++;
+                    loadCharacters(false);
+                }
+            }
+        });
+
+        swipeRefresh.addView(grid);
+        rootLayout.addView(swipeRefresh, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // 7. Bottom Navigation Bar
+        navRow = new LinearLayout(this);
+        navRow.setBackgroundColor(isLightTheme ? Color.parseColor("#FFFFFF") : Color.parseColor("#13151E"));
+        navRow.setOrientation(LinearLayout.HORIZONTAL);
+        navRow.setPadding(0, 22, 0, 22);
+
+        List<String> navLabels = Arrays.asList("Home", "For You", "Snap", "Library", "Profile");
+        for (int i = 0; i < navLabels.size(); i++) {
+            int n = i;
+            TextView navItem = new TextView(this);
+            navItem.setText(navLabels.get(i));
+            navItem.setGravity(Gravity.CENTER);
+            navItem.setTextSize(12.5f);
+            navItem.setTypeface(Typeface.DEFAULT_BOLD);
+            navItem.setOnClickListener(v -> show(n));
+            navRow.addView(navItem, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
+        rootLayout.addView(navRow);
+
+        setContentView(rootLayout);
+        show(0);
+    }
+
+    void show(int n) {
+        tab = n;
+        for (int i = 0; i < navRow.getChildCount(); i++) {
+            TextView tv = (TextView) navRow.getChildAt(i);
+            tv.setTextColor(i == n ? Color.parseColor("#7C4DFF") : Color.parseColor("#7A7A8C"));
+        }
+
+        btnSearchToggle.setVisibility(n == 0 ? View.VISIBLE : View.GONE);
+        if (n != 0) {
+            searchBox.setVisibility(View.GONE);
+            search.setText("");
+        }
+
+        chipScroll.setVisibility(n == 0 ? View.VISIBLE : View.GONE);
+        snapTopContainer.setVisibility(n == 2 ? View.VISIBLE : View.GONE);
+        librarySubTabs.setVisibility(n == 3 ? View.VISIBLE : View.GONE);
+        libEmptyText.setVisibility(View.GONE);
+        action.setVisibility(View.GONE);
+        profileContainer.setVisibility(n == 4 ? View.VISIBLE : View.GONE);
+        swipeRefresh.setVisibility(n == 4 ? View.GONE : View.VISIBLE);
+
+        if (n == 0) {
+            title.setText("KAIRO");
+            grid.setNumColumns(1);
+            highlightChips(0);
+            load(null, null, "AIRING", true);
+        } else if (n == 1) {
+            title.setText("FOR YOU");
+            grid.setNumColumns(2);
+            loadForYou();
+        } else if (n == 2) {
+            title.setText("SNAP ANIME");
+            grid.setNumColumns(3);
+            charPage = 1;
+            loadCharacters(true);
+        } else if (n == 3) {
+            title.setText("MY LIBRARY");
+            grid.setNumColumns(2);
+            refreshLibrary();
+        } else {
+            title.setText("PROFILE");
+            buildProfileView();
+        }
+    }
+
+    void refreshLibrary() {
+        for (int i = 0; i < librarySubTabs.getChildCount(); i++) {
+            TextView t = (TextView) librarySubTabs.getChildAt(i);
+            if (i == libMode) {
+                t.setTextColor(Color.WHITE);
+                t.setBackground(roundBox("#7C4DFF", null, 20f));
+            } else {
+                t.setTextColor(isLightTheme ? Color.parseColor("#5A5B6E") : Color.parseColor("#9E9EB3"));
+                t.setBackground(roundBox(isLightTheme ? "#FFFFFF" : "#161822", isLightTheme ? "#DCDCE6" : "#26293A", 20f));
+            }
+        }
+
+        items.clear();
+        List<AnimeEntity> favs = dao.getFavorites();
+        List<AnimeEntity> hist = dao.getHistory();
+
+        if (libMode == 1 && !hist.isEmpty()) {
+            action.setVisibility(View.VISIBLE);
+            action.setText("Clear Watch History (" + hist.size() + ")");
+            action.setOnClickListener(v -> new AlertDialog.Builder(this)
+                    .setTitle("Clear Watch History?")
+                    .setMessage("This will remove all watched episodes from your history.")
+                    .setPositiveButton("Clear", (d, w) -> {
+                        dao.clearHistory();
+                        refreshLibrary();
+                        toast("Watch history cleared");
+                    })
+                    .setNegativeButton("Cancel", null)
+                    .show());
+        } else {
+            action.setVisibility(View.GONE);
+        }
+
+        Set<String> seen = new HashSet<>();
+        if (libMode == 0 || libMode == 2) {
+            for (AnimeEntity e : favs) {
+                if (seen.add(e.id)) {
+                    items.add(make(e.id, e.title, e.img, e.img, "Saved", e.info, e.genres, e.synopsis));
+                }
+            }
+        }
+        if (libMode == 0 || libMode == 1) {
+            for (AnimeEntity e : hist) {
+                if (seen.add(e.id)) {
+                    items.add(make(e.id, e.title, e.img, e.img, "Watched", e.info, e.genres, e.synopsis));
+                }
+            }
+        }
+        if (libMode == 0 || libMode == 3) {
+            File dlDir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Kairo");
+            File[] files = dlDir.listFiles();
+            if (files != null) {
+                for (File f : files) {
+                    if (f.getName().endsWith(".mp4")) {
+                        String cleanTitle = f.getName().replace(".mp4", "").replace("_", " ");
+                        items.add(make("dl_" + f.getName(), cleanTitle, "", "", "Offline MP4",
+                                (f.length() / (1024 * 1024)) + " MB • Local Storage", "Downloaded", "", "", "", "",
+                                Uri.fromFile(f).toString(), "", "", "", "", "", ""));
+                    }
+                }
+            }
+        }
+
+        if (items.isEmpty()) {
+            libEmptyText.setVisibility(View.VISIBLE);
+            if (libMode == 1) libEmptyText.setText("No watch history yet.\nOpen any anime to start tracking!");
+            else if (libMode == 2) libEmptyText.setText("No saved anime yet.\nTap the bookmark icon on any series to save it here.");
+            else if (libMode == 3) libEmptyText.setText("No offline downloads found.\nTap 'Download Episode Offline' on any anime page.");
+            else libEmptyText.setText("Your Kairo Library is empty.\nSave anime, watch episodes, or download videos to see them here.");
+        } else {
+            libEmptyText.setVisibility(View.GONE);
+        }
+
+        adapter.notifyDataSetChanged();
+        swipeRefresh.setRefreshing(false);
+    }
+
+    void loadForYou() {
+        int id = ++request;
+        swipeRefresh.setRefreshing(true);
+        io.execute(() -> {
+            List<AnimeEntity> rawLiked = dao.getFavorites();
+            if (rawLiked.isEmpty()) rawLiked = dao.getHistory();
+
+            List<JSONObject> likedJson = new ArrayList<>();
+            for (AnimeEntity e : rawLiked) {
+                likedJson.add(make(e.id, e.title, e.img, e.img, "Liked", e.info, e.genres, e.synopsis));
+            }
+
+            List<JSONObject> candidates = AnimeNetwork.fetchAnime(null, null, "SCORE");
+            List<JSONObject> ranked = likedJson.isEmpty() ? candidates : Recommender.rank(likedJson, candidates);
+
+            runOnUiThread(() -> {
+                if (id != request || tab != 1) return;
+                items.clear();
+                items.addAll(ranked);
+                adapter.notifyDataSetChanged();
+                swipeRefresh.setRefreshing(false);
+            });
+        });
+    }
+
+    void load(String q, String genre, String sort, boolean airing) {
+        int id = ++request;
+        swipeRefresh.setRefreshing(true);
+        io.execute(() -> {
+            List<JSONObject> res = AnimeNetwork.fetchAnime(q, genre, sort);
+            runOnUiThread(() -> {
+                if (id != request) return;
+                items.clear();
+                items.addAll(res);
+                adapter.notifyDataSetChanged();
+                swipeRefresh.setRefreshing(false);
+            });
+        });
+    }
