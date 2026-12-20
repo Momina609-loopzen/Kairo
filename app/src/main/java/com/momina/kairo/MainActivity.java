@@ -61,7 +61,7 @@ public class MainActivity extends AppCompatActivity {
         root.setBackgroundColor(Color.parseColor("#0B0C10"));
         root.setOrientation(LinearLayout.VERTICAL);
 
-        // 1. Compact YouTube-Style Top Bar
+        // 1. Top Bar
         LinearLayout topBar = new LinearLayout(this);
         topBar.setOrientation(LinearLayout.HORIZONTAL);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
@@ -108,7 +108,7 @@ public class MainActivity extends AppCompatActivity {
         topBar.addView(btnSearchToggle, new LinearLayout.LayoutParams(88, 88));
         root.addView(topBar);
 
-        // 2. Collapsible Search Bar
+        // 2. Search Bar
         searchBox = new LinearLayout(this);
         searchBox.setOrientation(LinearLayout.HORIZONTAL);
         searchBox.setPadding(36, 0, 36, 16);
@@ -161,7 +161,7 @@ public class MainActivity extends AppCompatActivity {
         }
         chipScroll.addView(genreRow);
         root.addView(chipScroll);
-        // 4. Aesthetic Snap-to-Anime Scanner Header (Visible only on Snap Tab)
+        // 4. Snap-to-Anime Scanner Header
         snapTopContainer = new LinearLayout(this);
         snapTopContainer.setOrientation(LinearLayout.VERTICAL);
         snapTopContainer.setPadding(36, 0, 36, 16);
@@ -266,7 +266,7 @@ public class MainActivity extends AppCompatActivity {
 
         root.addView(snapTopContainer);
 
-        // 5. Action Button (Library Tab)
+        // 5. Action Button
         action = new Button(this);
         action.setAllCaps(false);
         action.setTextColor(Color.WHITE);
@@ -279,7 +279,7 @@ public class MainActivity extends AppCompatActivity {
         actLp.setMargins(36, 0, 36, 18);
         root.addView(action, actLp);
 
-        // 6. SwipeRefreshLayout + Dynamic GridView
+        // 6. SwipeRefreshLayout + GridView
         swipeRefresh = new SwipeRefreshLayout(this);
         swipeRefresh.setColorSchemeColors(Color.parseColor("#7C4DFF"), Color.parseColor("#BB86FC"));
         swipeRefresh.setProgressBackgroundColorSchemeColor(Color.parseColor("#161822"));
@@ -320,8 +320,7 @@ public class MainActivity extends AppCompatActivity {
 
                     ImageView charImg = new ImageView(MainActivity.this);
                     charImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                    card.addView(charImg, new LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT, 290));
+                    card.addView(charImg, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 290));
 
                     LinearLayout info = new LinearLayout(MainActivity.this);
                     info.setOrientation(LinearLayout.VERTICAL);
@@ -359,8 +358,7 @@ public class MainActivity extends AppCompatActivity {
                     FrameLayout posterBox = new FrameLayout(MainActivity.this);
                     ImageView poster = new ImageView(MainActivity.this);
                     poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                    posterBox.addView(poster, new FrameLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT, 460));
+                    posterBox.addView(poster, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 460));
 
                     TextView badge = new TextView(MainActivity.this);
                     int matchScore = a.optInt("match", 0);
@@ -412,8 +410,7 @@ public class MainActivity extends AppCompatActivity {
 
                 ImageView thumb = new ImageView(MainActivity.this);
                 thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                thumbBox.addView(thumb, new FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, 460));
+                thumbBox.addView(thumb, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 460));
 
                 TextView badge = new TextView(MainActivity.this);
                 badge.setText(a.optString("score", "HD"));
@@ -463,7 +460,7 @@ public class MainActivity extends AppCompatActivity {
 
                 infoRow.addView(textCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-                if (!a.has("uri")) {
+                if (!a.has("uri") && !a.optString("id").startsWith("p")) {
                     String id = a.optString("id");
                     AnimeEntity ex = dao.getById(id);
                     boolean saved = ex != null && ex.isFavorite;
@@ -485,319 +482,8 @@ public class MainActivity extends AppCompatActivity {
                 }
 
                 card.addView(infoRow);
-
-                String banner = a.optString("banner", a.optString("img"));
-                String poster = a.optString("img");
-                Glide.with(MainActivity.this).load(banner).placeholder(R.drawable.fg).into(thumb);
-                Glide.with(MainActivity.this).load(poster).placeholder(R.drawable.fg).into(avatar);
-
+                Glide.with(MainActivity.this).load(a.optString("banner", a.optString("img"))).placeholder(R.drawable.fg).into(thumb);
+                Glide.with(MainActivity.this).load(a.optString("img")).placeholder(R.drawable.fg).into(avatar);
                 return card;
             }
         };
-
-        grid.setAdapter(adapter);
-        grid.setOnItemClickListener((p, v, i, id) -> {
-            if (tab == 2) showCharacterZoom(items.get(i));
-            else open(items.get(i));
-        });
-
-        grid.setOnScrollListener(new AbsListView.OnScrollListener() {
-            public void onScrollStateChanged(AbsListView view, int scrollState) {}
-            public void onScroll(AbsListView view, int firstVisible, int visibleCount, int totalCount) {
-                if (tab == 2 && !loadingMoreChars && totalCount > 0 && (firstVisible + visibleCount >= totalCount - 2)) {
-                    charPage++;
-                    loadCharacters(false);
-                }
-            }
-        });
-
-        swipeRefresh.addView(grid);
-        root.addView(swipeRefresh, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-
-        // 7. Clean Bottom Navigation Bar
-        navRow = new LinearLayout(this);
-        navRow.setBackgroundColor(Color.parseColor("#13151E"));
-        navRow.setOrientation(LinearLayout.HORIZONTAL);
-        navRow.setPadding(0, 22, 0, 22);
-
-        List<String> navLabels = Arrays.asList("Home", "For You", "Snap", "Library", "Profile");
-        for (int i = 0; i < navLabels.size(); i++) {
-            int n = i;
-            TextView navItem = new TextView(this);
-            navItem.setText(navLabels.get(i));
-            navItem.setGravity(Gravity.CENTER);
-            navItem.setTextSize(12.5f);
-            navItem.setTypeface(Typeface.DEFAULT_BOLD);
-            navItem.setOnClickListener(v -> show(n));
-            navRow.addView(navItem, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        }
-        root.addView(navRow);
-
-        setContentView(root);
-        show(0);
-    }
-
-    void show(int n) {
-        tab = n;
-        for (int i = 0; i < navRow.getChildCount(); i++) {
-            TextView tv = (TextView) navRow.getChildAt(i);
-            tv.setTextColor(i == n ? Color.parseColor("#BB86FC") : Color.parseColor("#7A7A8C"));
-        }
-
-        chipScroll.setVisibility(n == 0 ? View.VISIBLE : View.GONE);
-        snapTopContainer.setVisibility(n == 2 ? View.VISIBLE : View.GONE);
-        action.setVisibility(n == 3 ? View.VISIBLE : View.GONE);
-
-        if (n == 0) {
-            title.setText("KAIRO");
-            grid.setNumColumns(1);
-            highlightChips(0);
-            load(null, null, "AIRING", true);
-        } else if (n == 1) {
-            title.setText("FOR YOU");
-            grid.setNumColumns(2);
-            loadForYou();
-        } else if (n == 2) {
-            title.setText("SNAP ANIME");
-            grid.setNumColumns(3);
-            charPage = 1;
-            loadCharacters(true);
-        } else if (n == 3) {
-            title.setText("LIBRARY");
-            grid.setNumColumns(1);
-            action.setText("Clear Watch History");
-            action.setOnClickListener(v -> {
-                dao.clearHistory();
-                show(3);
-                toast("History cleared");
-            });
-            items.clear();
-            for (AnimeEntity e : dao.getAll()) {
-                items.add(make(e.id, e.title, e.poster, e.poster, "Saved", e.info, e.genres, e.synopsis));
-            }
-            adapter.notifyDataSetChanged();
-            swipeRefresh.setRefreshing(false);
-        } else {
-            title.setText("PROFILE");
-            grid.setNumColumns(1);
-            items.clear();
-            int favCount = dao.getFavorites().size();
-            int histCount = dao.getHistory().size();
-            items.add(make("p1", "Otaku Explorer", "", "", "Stats",
-                    "Favorites: " + favCount + "  •  Watched: " + histCount,
-                    "AI Recommendations Active", "Personalized via TF-IDF & Cosine Similarity."));
-            adapter.notifyDataSetChanged();
-            swipeRefresh.setRefreshing(false);
-        }
-    }
-
-    void loadForYou() {
-        int id = ++request;
-        swipeRefresh.setRefreshing(true);
-        io.execute(() -> {
-            try {
-                List<AnimeEntity> liked = dao.getFavorites();
-                if (liked.isEmpty()) liked = dao.getHistory();
-                List<JSONObject> candidates = AnimeNetwork.fetchAnime(null, null, "SCORE");
-                List<JSONObject> ranked = Recommender.rank(liked, candidates);
-                runOnUiThread(() -> {
-                    if (id != request || tab != 1) return;
-                    items.clear();
-                    items.addAll(ranked);
-                    adapter.notifyDataSetChanged();
-                    swipeRefresh.setRefreshing(false);
-                });
-            } catch (Exception e) {
-                runOnUiThread(() -> {
-                    swipeRefresh.setRefreshing(false);
-                    toast("Could not load For You picks");
-                });
-            }
-        });
-    }
-
-    void load(String q, String genre, String sort, boolean airing) {
-        int id = ++request;
-        swipeRefresh.setRefreshing(true);
-        io.execute(() -> {
-            try {
-                List<JSONObject> res = AnimeNetwork.fetchAnime(q, genre, sort);
-                runOnUiThread(() -> {
-                    if (id != request) return;
-                    items.clear();
-                    items.addAll(res);
-                    adapter.notifyDataSetChanged();
-                    swipeRefresh.setRefreshing(false);
-                });
-            } catch (Exception e) {
-                runOnUiThread(() -> {
-                    swipeRefresh.setRefreshing(false);
-                    toast("Network error loading anime");
-                });
-            }
-        });
-    }
-    void loadCharacters(boolean reset) {
-        if (loadingMoreChars) return;
-        loadingMoreChars = true;
-        if (reset) swipeRefresh.setRefreshing(true);
-        io.execute(() -> {
-            try {
-                List<JSONObject> chars = AnimeNetwork.fetchCharacters(charPage);
-                runOnUiThread(() -> {
-                    if (reset) items.clear();
-                    items.addAll(chars);
-                    adapter.notifyDataSetChanged();
-                    swipeRefresh.setRefreshing(false);
-                    loadingMoreChars = false;
-                });
-            } catch (Exception e) {
-                runOnUiThread(() -> {
-                    swipeRefresh.setRefreshing(false);
-                    loadingMoreChars = false;
-                });
-            }
-        });
-    }
-
-    void snap(Bitmap bmp) {
-        if (bmp == null) return;
-        snapResultCard.setVisibility(View.VISIBLE);
-        snapResultImg.setImageBitmap(bmp);
-        snapResultTitle.setText("Scanning frame...");
-        snapResultInfo.setText("Matching scene with trace.moe AI");
-
-        io.execute(() -> {
-            try {
-                ByteArrayOutputStream baos = new ByteArrayOutputStream();
-                bmp.compress(Bitmap.CompressFormat.JPEG, 85, baos);
-                HttpURLConnection c = (HttpURLConnection) new URL("https://trace.moe").openConnection();
-                c.setRequestMethod("POST");
-                c.setRequestProperty("Content-Type", "image/jpeg");
-                c.setDoOutput(true);
-                try (OutputStream os = c.getOutputStream()) { os.write(baos.toByteArray()); }
-
-                StringBuilder sb = new StringBuilder();
-                try (BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream()))) {
-                    for (String line; (line = br.readLine()) != null; ) sb.append(line);
-                }
-                JSONObject top = new JSONObject(sb.toString()).getJSONArray("result").getJSONObject(0);
-                String filename = top.optString("filename", "Unknown Anime");
-                int ep = top.optInt("episode", 1);
-                int sim = (int) (top.optDouble("similarity", 0) * 100);
-
-                runOnUiThread(() -> {
-                    snapResultTitle.setText(filename);
-                    snapResultInfo.setText("Episode " + ep + "  •  " + sim + "% Match");
-                });
-            } catch (Exception e) {
-                runOnUiThread(() -> {
-                    snapResultTitle.setText("Match not found");
-                    snapResultInfo.setText("Try a clearer anime screenshot");
-                });
-            }
-        });
-    }
-
-    void showCharacterZoom(JSONObject c) {
-        new AlertDialog.Builder(this)
-                .setTitle(c.optString("char_name"))
-                .setMessage("Series: " + c.optString("series") + "\n\n" + c.optString("desc", "Popular anime character."))
-                .setPositiveButton("Close", null)
-                .show();
-    }
-
-    void open(JSONObject a) {
-        String id = a.optString("id");
-        if (!id.isEmpty() && !id.startsWith("p")) {
-            AnimeEntity cur = dao.getById(id);
-            AnimeEntity rec = cur != null ? cur : new AnimeEntity(id, a.optString("title"),
-                    a.optString("img"), a.optString("genres"), a.optString("synopsis"), a.optString("info"));
-            rec.timestamp = System.currentTimeMillis();
-            dao.upsert(rec);
-        }
-        Intent i = new Intent(this, DetailActivity.class);
-        i.putExtra("anime", a.toString());
-        startActivity(i);
-    }
-
-    public static JSONObject make(String... vals) {
-        JSONObject o = new JSONObject();
-        String[] keys = {
-                "id", "title", "img", "banner", "score", "info",
-                "genres", "synopsis", "season", "episodes", "status",
-                "uri", "match", "char_name", "series", "desc", "ep", "time"
-        };
-        try {
-            for (int i = 0; i < Math.min(vals.length, keys.length); i++) {
-                if (vals[i] != null && !vals[i].isEmpty()) {
-                    o.put(keys[i], vals[i]);
-                }
-            }
-        } catch (Exception ignored) {}
-        return o;
-    }
-
-    GradientDrawable roundBox(String fillHex, String strokeHex, float radius) {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(Color.parseColor(fillHex));
-        d.setCornerRadius(radius);
-        if (strokeHex != null) d.setStroke(2, Color.parseColor(strokeHex));
-        return d;
-    }
-
-    Drawable drawVectorIcon(String type, int color) {
-        Bitmap bmp = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888);
-        Canvas c = new Canvas(bmp);
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setColor(color);
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(5f);
-        p.setStrokeCap(Paint.Cap.ROUND);
-        p.setStrokeJoin(Paint.Join.ROUND);
-
-        if ("search".equals(type)) {
-            c.drawCircle(28, 28, 16, p);
-            c.drawLine(40, 40, 52, 52, p);
-        } else if ("bookmark".equals(type)) {
-            Path path = new Path();
-            path.moveTo(18, 12);
-            path.lineTo(46, 12);
-            path.lineTo(46, 52);
-            path.lineTo(32, 41);
-            path.lineTo(18, 52);
-            path.close();
-            p.setStyle(Paint.Style.FILL);
-            c.drawPath(path, p);
-        } else {
-            Path path = new Path();
-            path.moveTo(32, 8);
-            path.quadTo(32, 32, 56, 32);
-            path.quadTo(32, 32, 32, 56);
-            path.quadTo(32, 32, 8, 32);
-            path.quadTo(32, 32, 32, 8);
-            p.setStyle(Paint.Style.FILL);
-            c.drawPath(path, p);
-        }
-        return new BitmapDrawable(getResources(), bmp);
-    }
-
-    void highlightChips(int activeIdx) {
-        for (int i = 0; i < genreRow.getChildCount(); i++) {
-            TextView chip = (TextView) genreRow.getChildAt(i);
-            if (i == activeIdx) {
-                chip.setTextColor(Color.WHITE);
-                chip.setBackground(roundBox("#7C4DFF", null, 30f));
-            } else {
-                chip.setTextColor(Color.parseColor("#9E9EB3"));
-                chip.setBackground(roundBox("#161822", "#26293A", 30f));
-            }
-        }
-    }
-
-    void toast(String s) { runOnUiThread(() -> Toast.makeText(this, s, Toast.LENGTH_SHORT).show()); }
-}
-
-
-
