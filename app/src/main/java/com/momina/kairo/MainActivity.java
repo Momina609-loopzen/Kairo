@@ -669,7 +669,8 @@ public class MainActivity extends AppCompatActivity {
             try {
                 ByteArrayOutputStream baos = new ByteArrayOutputStream();
                 bmp.compress(Bitmap.CompressFormat.JPEG, 85, baos);
-                HttpURLConnection c = (HttpURLConnection) new URL("https://trace.moe").openConnection();
+                String scanUrl = "https://" + "api.trace.moe/search";
+                HttpURLConnection c = (HttpURLConnection) new URL(scanUrl).openConnection();
                 c.setRequestMethod("POST");
                 c.setRequestProperty("Content-Type", "image/jpeg");
                 c.setConnectTimeout(10000);
@@ -845,8 +846,10 @@ public class MainActivity extends AppCompatActivity {
         i.putExtra("genres", a.optString("genres"));
         i.putExtra("synopsis", a.optString("synopsis"));
         i.putExtra("info", a.optString("info"));
+        i.putExtra("uri", a.optString("uri"));
         startActivity(i);
     }
+
 
     public static JSONObject make(String... vals) {
         JSONObject o = new JSONObject();
