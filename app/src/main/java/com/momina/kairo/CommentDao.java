@@ -13,6 +13,9 @@ public interface CommentDao {
     @Query("SELECT * FROM comments WHERE animeId = :animeId ORDER BY id DESC")
     List<CommentEntity> getComments(String animeId);
 
+    @Query("SELECT DISTINCT animeId FROM comments ORDER BY id DESC")
+    List<String> getCommentedAnimeIds();
+
     @Query("DELETE FROM comments WHERE id = :id")
     void deleteComment(int id);
 }
