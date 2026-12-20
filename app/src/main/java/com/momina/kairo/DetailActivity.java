@@ -161,6 +161,15 @@ public class DetailActivity extends AppCompatActivity {
         record.timestamp = System.currentTimeMillis();
         dao.upsert(record);
 
+        String intentUri = getIntent().getStringExtra("uri");
+        if (intentUri != null && !intentUri.isEmpty()) {
+            videoToPlay = intentUri;
+        } else if (existing != null && existing.videoUri != null && !existing.videoUri.isEmpty()) {
+            videoToPlay = existing.videoUri;
+        } else {
+            videoToPlay = "yt:VQGCKyvzIM4";
+        }
+
         btnFav.setText(isFav[0] ? "Saved in List" : "Add to My List");
         btnFav.setOnClickListener(v -> {
             isFav[0] = !isFav[0];
@@ -171,13 +180,15 @@ public class DetailActivity extends AppCompatActivity {
             Toast.makeText(this, isFav[0] ? "Added to My List" : "Removed from My List", Toast.LENGTH_SHORT).show();
         });
 
-        videoToPlay = getEpisodeStreamUrl(0);
-
         btnStream.setOnClickListener(v ->
-                startActivity(new Intent(this, PlayerActivity.class).putExtra("uri", videoToPlay)));
+                startActivity(new Intent(this, PlayerActivity.class)
+                        .putExtra("uri", videoToPlay)
+                        .putExtra("title", animeTitle)));
 
-        btnDownload.setOnClickListener(v ->
-                DownloadHelper.startDownload(this, animeTitle, videoToPlay));
+        btnDownload.setOnClickListener(v -> {
+            String dlUrl = "https://googleapis.com";
+            DownloadHelper.startDownload(this, animeTitle, dlUrl);
+        });
 
         String userName = getSharedPreferences("kairo_auth", MODE_PRIVATE).getString("user_name", "Member");
         btnPost.setOnClickListener(v -> {
@@ -192,18 +203,6 @@ public class DetailActivity extends AppCompatActivity {
         refreshComments();
         loadEpisodes();
     }
-
-    private String getEpisodeStreamUrl(int epIndex) {
-        String[] streams = {
-                "https://storage.googleapis.com/exoplayer-test-media-0/BigBuckBunny_320x180.mp4",
-                "https://googleapis.com",
-                "https://googleapis.com",
-                "https://googleapis.com"
-        };
-        int offset = Math.abs((animeId != null ? animeId.hashCode() : 0) + epIndex) % 3;
-        return streams[offset];
-    }
-
 
     private TextView sectionHeader(String text) {
         TextView tv = new TextView(this);
@@ -239,16 +238,16 @@ public class DetailActivity extends AppCompatActivity {
         commentsContainer.removeAllViews();
         List<CommentEntity> list = commentDao.getComments(animeId);
         if (list.isEmpty()) {
-            addCardRow(commentsContainer, "No comments yet. Share your review below.", null);
+            addCardRow(commentsContainer, "No comments yet. Share your review below.", false);
             return;
         }
         for (CommentEntity c : list) {
-            addCardRow(commentsContainer, c.username + "\n" + c.commentText, null);
+            addCardRow(commentsContainer, c.username + "\n" + c.commentText, false);
         }
     }
 
     void loadEpisodes() {
-        addCardRow(episodesContainer, "Loading episodes...", null);
+        addCardRow(episodesContainer, "Loading episodes...", false);
         io.execute(() -> {
             List<String> fetched;
             try {
@@ -256,7 +255,7 @@ public class DetailActivity extends AppCompatActivity {
             } catch (Exception e) {
                 fetched = new ArrayList<>();
                 for (int i = 1; i <= 12; i++) {
-                    fetched.add("Watch  |  Episode " + i + " - " + animeTitle);
+                    fetched.add("Episode " + i + " - " + animeTitle);
                 }
             }
             List<String> finalList = fetched;
@@ -307,12 +306,11 @@ public class DetailActivity extends AppCompatActivity {
         int start = pageIdx * pageSize;
         int end = Math.min(start + pageSize, allEpisodes.size());
         for (int i = start; i < end; i++) {
-            String epStreamUrl = getEpisodeStreamUrl(i);
-            addCardRow(episodesContainer, "▶  " + allEpisodes.get(i), epStreamUrl);
+            addCardRow(episodesContainer, "▶  " + allEpisodes.get(i), true);
         }
     }
 
-    void addCardRow(LinearLayout parent, String text, String streamUrl) {
+    void addCardRow(LinearLayout parent, String text, boolean clickable) {
         TextView tv = new TextView(this);
         tv.setText(text);
         tv.setTextColor(Color.parseColor("#E2E2EC"));
@@ -324,9 +322,11 @@ public class DetailActivity extends AppCompatActivity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.setMargins(0, 0, 0, 14);
-        if (streamUrl != null) {
+        if (clickable) {
             tv.setOnClickListener(v ->
-                    startActivity(new Intent(this, PlayerActivity.class).putExtra("uri", streamUrl)));
+                    startActivity(new Intent(this, PlayerActivity.class)
+                            .putExtra("uri", videoToPlay)
+                            .putExtra("title", text)));
         }
         parent.addView(tv, lp);
     }
