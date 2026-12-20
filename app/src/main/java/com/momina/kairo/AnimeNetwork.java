@@ -26,8 +26,8 @@ public class AnimeNetwork {
         c.setRequestMethod("POST");
         c.setRequestProperty("Content-Type", "application/json");
         c.setRequestProperty("Accept", "application/json");
-        c.setConnectTimeout(7000);
-        c.setReadTimeout(9000);
+        c.setConnectTimeout(10000);
+        c.setReadTimeout(12000);
         c.setDoOutput(true);
 
         try (OutputStream os = c.getOutputStream()) {
@@ -103,29 +103,41 @@ public class AnimeNetwork {
     }
     private static List<JSONObject> getOfflineAnime(String search, String genre) {
         List<JSONObject> catalog = Arrays.asList(
-                MainActivity.make("101922", "Demon Slayer: Kimetsu no Yaiba", "", "", "8.9", "Offline • 26 Eps",
-                        "Action • Fantasy • Adventure", "Tanjiro sets out to become a demon slayer to avenge his family and cure his sister Nezuko.",
+                MainActivity.make("101922", "Demon Slayer: Kimetsu no Yaiba",
+                        "https://anilist.co",
+                        "https://anilist.co",
+                        "8.9", "Popular • 26 Eps", "Action • Fantasy • Adventure",
+                        "Tanjiro sets out to become a demon slayer to avenge his family and cure his sister Nezuko.",
                         "SPRING 2019", "26", "FINISHED", "", "96", "", "", "", "", ""),
-                MainActivity.make("113415", "Jujutsu Kaisen", "", "", "8.8", "Offline • 24 Eps",
-                        "Action • Fantasy • Supernatural", "Yuji Itadori swallows a cursed talisman and enters a world of jujutsu sorcerers and curses.",
+                MainActivity.make("113415", "Jujutsu Kaisen",
+                        "https://anilist.co",
+                        "https://anilist.co",
+                        "8.8", "Popular • 24 Eps", "Action • Fantasy • Supernatural",
+                        "Yuji Itadori swallows a cursed talisman and enters a world of jujutsu sorcerers and curses.",
                         "FALL 2020", "24", "FINISHED", "", "94", "", "", "", "", ""),
-                MainActivity.make("16498", "Attack on Titan", "", "", "9.1", "Offline • 25 Eps",
-                        "Action • Drama • Fantasy", "Humanity fights for survival behind giant walls against man-eating Titans.",
+                MainActivity.make("16498", "Attack on Titan",
+                        "https://anilist.co",
+                        "https://anilist.co",
+                        "9.1", "Popular • 25 Eps", "Action • Drama • Fantasy",
+                        "Humanity fights for survival behind giant walls against man-eating Titans.",
                         "SPRING 2013", "25", "FINISHED", "", "92", "", "", "", "", ""),
-                MainActivity.make("140960", "SPY x FAMILY", "", "", "8.7", "Offline • 25 Eps",
-                        "Action • Comedy • Slice of Life", "A spy, an assassin, and a telepath form a fake family while hiding their true identities.",
+                MainActivity.make("140960", "SPY x FAMILY",
+                        "https://anilist.co",
+                        "https://anilist.co",
+                        "8.7", "Popular • 25 Eps", "Action • Comedy • Slice of Life",
+                        "A spy, an assassin, and a telepath form a fake family while hiding their true identities.",
                         "SPRING 2022", "25", "FINISHED", "", "90", "", "", "", "", ""),
-                MainActivity.make("1535", "Death Note", "", "", "8.8", "Offline • 37 Eps",
-                        "Mystery • Psychological • Sci-Fi", "A high school student discovers a supernatural notebook capable of killing anyone whose name is written in it.",
+                MainActivity.make("1535", "Death Note",
+                        "https://anilist.co",
+                        "https://anilist.co",
+                        "8.8", "Popular • 37 Eps", "Mystery • Psychological • Sci-Fi",
+                        "A high school student discovers a supernatural notebook capable of killing anyone whose name is written in it.",
                         "FALL 2006", "37", "FINISHED", "", "89", "", "", "", "", ""),
-                MainActivity.make("20", "Naruto", "", "", "8.4", "Offline • 220 Eps",
-                        "Action • Adventure • Fantasy", "Young ninja Naruto Uzumaki seeks recognition and dreams of becoming the Hokage of his village.",
-                        "FALL 2002", "220", "FINISHED", "", "87", "", "", "", "", ""),
-                MainActivity.make("21", "One Piece", "", "", "9.0", "Offline • 1000+ Eps",
-                        "Action • Adventure • Comedy", "Monkey D. Luffy sails the Grand Line with his crew in search of the legendary treasure One Piece.",
-                        "FALL 1999", "1000", "RELEASING", "", "86", "", "", "", "", ""),
-                MainActivity.make("154587", "Frieren: Beyond Journey's End", "", "", "9.2", "Offline • 28 Eps",
-                        "Adventure • Drama • Fantasy", "An elven mage reflects on friendship and mortality after the defeat of the Demon King.",
+                MainActivity.make("154587", "Frieren: Beyond Journey's End",
+                        "https://anilist.co",
+                        "https://anilist.co",
+                        "9.2", "Popular • 28 Eps", "Adventure • Drama • Fantasy",
+                        "An elven mage reflects on friendship and mortality after the defeat of the Demon King.",
                         "FALL 2023", "28", "FINISHED", "", "95", "", "", "", "", "")
         );
 
@@ -195,15 +207,12 @@ public class AnimeNetwork {
 
         List<JSONObject> offlineChars = new ArrayList<>();
         String[][] fallback = {
-                {"Satoru Gojo", "Jujutsu Kaisen", "The strongest jujutsu sorcerer and teacher at Tokyo Jujutsu High."},
-                {"Tanjiro Kamado", "Demon Slayer", "Kind-hearted demon slayer with a heightened sense of smell."},
-                {"Levi Ackerman", "Attack on Titan", "Captain of the Special Operations Squad, humanity's strongest soldier."},
-                {"Anya Forger", "SPY x FAMILY", "A cheerful young telepath adopted by Loid and Yor Forger."},
-                {"Naruto Uzumaki", "Naruto", "Hero of the Hidden Leaf Village and Seventh Hokage."},
-                {"Monkey D. Luffy", "One Piece", "Captain of the Straw Hat Pirates aiming to become King of the Pirates."},
-                {"Frieren", "Frieren: Beyond Journey's End", "An elven mage who traveled with the Hero's Party."},
-                {"L Lawliet", "Death Note", "World-renowned detective investigating the Kira case."},
-                {"Itachi Uchiha", "Naruto Shippuden", "Prodigy of the Uchiha clan who protected Konoha from the shadows."}
+                {"Satoru Gojo", "Jujutsu Kaisen", "https://anilist.co", "The strongest jujutsu sorcerer and teacher at Tokyo Jujutsu High."},
+                {"Tanjiro Kamado", "Demon Slayer", "https://anilist.co", "Kind-hearted demon slayer with a heightened sense of smell."},
+                {"Levi Ackerman", "Attack on Titan", "https://anilist.co", "Captain of the Special Operations Squad, humanity's strongest soldier."},
+                {"Anya Forger", "SPY x FAMILY", "https://anilist.co", "A cheerful young telepath adopted by Loid and Yor Forger."},
+                {"Naruto Uzumaki", "Naruto", "https://anilist.co", "Hero of the Hidden Leaf Village and Seventh Hokage."},
+                {"Monkey D. Luffy", "One Piece", "https://anilist.co", "Captain of the Straw Hat Pirates aiming to become King of the Pirates."}
         };
         for (int i = 0; i < fallback.length; i++) {
             try {
@@ -211,8 +220,8 @@ public class AnimeNetwork {
                 obj.put("id", "c" + page + "_" + i);
                 obj.put("char_name", fallback[i][0]);
                 obj.put("series", fallback[i][1]);
-                obj.put("desc", fallback[i][2]);
-                obj.put("img", "");
+                obj.put("img", fallback[i][2]);
+                obj.put("desc", fallback[i][3]);
                 offlineChars.add(obj);
             } catch (Exception ignored) { }
         }
@@ -242,3 +251,4 @@ public class AnimeNetwork {
         return list;
     }
 }
+
