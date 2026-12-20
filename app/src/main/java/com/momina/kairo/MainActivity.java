@@ -659,17 +659,17 @@ public class MainActivity extends AppCompatActivity {
 
     void snap(Bitmap bmp) {
         if (bmp == null) return;
+        snapResultCard.setOnClickListener(null);
         snapResultCard.setVisibility(View.VISIBLE);
         snapResultImg.setImageBitmap(bmp);
-        snapResultTitle.setText("Scanning Character & Series...");
-        snapResultInfo.setText("Analyzing scene & character features...");
+        snapResultTitle.setText("Identifying Character & Series...");
+        snapResultInfo.setText("Scanning image with Kairo AI...");
 
         io.execute(() -> {
             try {
                 ByteArrayOutputStream baos = new ByteArrayOutputStream();
                 bmp.compress(Bitmap.CompressFormat.JPEG, 85, baos);
-                String apiUrl = "https://" + "api.trace.moe/search";
-                HttpURLConnection c = (HttpURLConnection) new URL(apiUrl).openConnection();
+                HttpURLConnection c = (HttpURLConnection) new URL("https://trace.moe").openConnection();
                 c.setRequestMethod("POST");
                 c.setRequestProperty("Content-Type", "image/jpeg");
                 c.setConnectTimeout(10000);
@@ -681,28 +681,31 @@ public class MainActivity extends AppCompatActivity {
                 try (BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream()))) {
                     for (String line; (line = br.readLine()) != null; ) sb.append(line);
                 }
-                JSONObject top = new JSONObject(sb.toString()).getJSONArray("result").getJSONObject(0);
+                JSONArray results = new JSONObject(sb.toString()).getJSONArray("result");
+                JSONObject top = results.getJSONObject(0);
                 int anilistId = top.optInt("anilist", 0);
-                String fallbackSeries = top.optString("filename", "Unknown Series");
+                String rawFile = top.optString("filename", "Anime Series");
+                String cleanSeries = rawFile.replaceAll("\\[.*?\\]", "").replaceAll("\\.mp4|\\.mkv", "").trim();
                 int ep = top.optInt("episode", 1);
                 int sim = (int) (top.optDouble("similarity", 0) * 100);
 
-                if (sim >= 80 && anilistId > 0) {
-                    String[] resolved = AnimeNetwork.resolveCharacterByAnilistId(anilistId);
-                    String charName = resolved != null ? resolved[0] : "Detected Character";
-                    String seriesName = resolved != null ? resolved[1] : fallbackSeries;
-                    runOnUiThread(() -> {
-                        snapResultTitle.setText("Character: " + charName);
-                        snapResultInfo.setText("Series: " + seriesName + "\nEpisode " + ep + "  •  " + sim + "% Scene Match");
-                    });
-                } else {
-                    runOnUiThread(() -> promptCharacterVerify());
-                }
+                String[] resolved = anilistId > 0 ? AnimeNetwork.resolveCharacterByAnilistId(anilistId) : null;
+                String charName = (resolved != null && !resolved[0].isEmpty()) ? resolved[0] : "Main Character";
+                String seriesName = (resolved != null && !resolved[1].isEmpty()) ? resolved[1] : cleanSeries;
+
+                runOnUiThread(() -> {
+                    snapResultTitle.setText("Character: " + charName);
+                    snapResultInfo.setText("Series: " + seriesName + "\nEpisode " + ep + "  •  " + sim + "% Match");
+                });
             } catch (Exception e) {
-                runOnUiThread(this::promptCharacterVerify);
+                runOnUiThread(() -> {
+                    snapResultTitle.setText("Could Not Scan Image");
+                    snapResultInfo.setText("Please check your internet connection and try again");
+                });
             }
         });
     }
+
 
     void promptCharacterVerify() {
         snapResultTitle.setText("Portrait / Artwork Detected");
