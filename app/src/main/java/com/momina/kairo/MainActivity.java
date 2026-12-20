@@ -31,16 +31,17 @@ public class MainActivity extends AppCompatActivity {
     SharedPreferences prefs;
     AnimeDao dao;
 
-    TextView title, snapHeading, snapResultTitle, snapResultInfo;
+    TextView title, snapHeading, snapResultTitle, snapResultInfo, libEmptyText;
     ImageView btnSearchToggle, snapResultImg;
     HorizontalScrollView chipScroll;
-    LinearLayout genreRow, navRow, searchBox, snapTopContainer, snapResultCard;
+    LinearLayout genreRow, navRow, searchBox, snapTopContainer, snapResultCard, librarySubTabs;
     SwipeRefreshLayout swipeRefresh;
     GridView grid;
     EditText search;
     Button action;
-    int tab = 0, request = 0, charPage = 1;
+    int tab = 0, request = 0, charPage = 1, libMode = 0;
     boolean loadingMoreChars = false;
+
 
     ActivityResultLauncher<String> gallery = registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
         if (uri == null) return;
@@ -267,6 +268,40 @@ public class MainActivity extends AppCompatActivity {
         snapTopContainer.addView(snapHeading);
 
         root.addView(snapTopContainer);
+
+        // 4B. YouTube-Style Library Sub-Tabs (Visible only on Library Tab)
+        librarySubTabs = new LinearLayout(this);
+        librarySubTabs.setOrientation(LinearLayout.HORIZONTAL);
+        librarySubTabs.setPadding(36, 4, 36, 16);
+        librarySubTabs.setVisibility(View.GONE);
+
+        String[] libTabNames = {"All", "History", "Saved", "Downloads"};
+        for (int i = 0; i < libTabNames.length; i++) {
+            int m = i;
+            TextView tBtn = new TextView(this);
+            tBtn.setText(libTabNames[i]);
+            tBtn.setGravity(Gravity.CENTER);
+            tBtn.setTextSize(12f);
+            tBtn.setTypeface(Typeface.DEFAULT_BOLD);
+            tBtn.setPadding(12, 16, 12, 16);
+            LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            tLp.setMargins(i == 0 ? 0 : 8, 0, i == 3 ? 0 : 8, 0);
+            tBtn.setOnClickListener(v -> {
+                libMode = m;
+                refreshLibrary();
+            });
+            librarySubTabs.addView(tBtn, tLp);
+        }
+        root.addView(librarySubTabs);
+
+        libEmptyText = new TextView(this);
+        libEmptyText.setTextColor(Color.parseColor("#8E8EA0"));
+        libEmptyText.setTextSize(13.5f);
+        libEmptyText.setGravity(Gravity.CENTER);
+        libEmptyText.setPadding(48, 80, 48, 40);
+        libEmptyText.setVisibility(View.GONE);
+        root.addView(libEmptyText);
+
 
         // 5. Action Button
         action = new Button(this);
