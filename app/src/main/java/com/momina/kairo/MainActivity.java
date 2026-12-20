@@ -845,3 +845,583 @@ public class MainActivity extends AppCompatActivity {
             });
         });
     }
+    void buildProfileView() {
+        profileContainer.removeAllViews();
+        SharedPreferences auth = getSharedPreferences("kairo_auth", MODE_PRIVATE);
+        String userName = auth.getString("user_name", "Momina");
+        String userEmail = auth.getString("user_email", "member@kairo.app");
+        String avatarUri = auth.getString("user_avatar", "");
+
+        String cardHex = isLightTheme ? "#FFFFFF" : "#161822";
+        String strokeHex = isLightTheme ? "#DCDCE6" : "#2A2D3E";
+        int primaryText = isLightTheme ? Color.parseColor("#12131A") : Color.WHITE;
+        int subText = isLightTheme ? Color.parseColor("#5A5B6E") : Color.parseColor("#9E9EB3");
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(36, 16, 36, 48);
+
+        // 1. Profile Hero Card with Larger Circular Avatar
+        LinearLayout headerCard = new LinearLayout(this);
+        headerCard.setOrientation(LinearLayout.VERTICAL);
+        headerCard.setGravity(Gravity.CENTER);
+        headerCard.setPadding(32, 36, 32, 36);
+        headerCard.setBackground(roundBox(cardHex, "#7C4DFF", 28f));
+
+        ImageView imgAvatar = new ImageView(this);
+        imgAvatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        imgAvatar.setBackground(roundBox("#0B0C10", "#7C4DFF", 110f));
+        imgAvatar.setClipToOutline(true);
+        headerCard.addView(imgAvatar, new LinearLayout.LayoutParams(220, 220));
+        if (!avatarUri.isEmpty()) {
+            Glide.with(this).load(avatarUri).placeholder(R.mipmap.ic_launcher).into(imgAvatar);
+        } else {
+            imgAvatar.setImageResource(R.mipmap.ic_launcher);
+        }
+
+        TextView btnChangeAv = new TextView(this);
+        btnChangeAv.setText("Change Avatar");
+        btnChangeAv.setTextColor(Color.WHITE);
+        btnChangeAv.setTextSize(12f);
+        btnChangeAv.setTypeface(Typeface.DEFAULT_BOLD);
+        btnChangeAv.setPadding(28, 12, 28, 12);
+        btnChangeAv.setBackground(roundBox("#7C4DFF", null, 20f));
+        LinearLayout.LayoutParams avBtnLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        avBtnLp.setMargins(0, 18, 0, 6);
+        btnChangeAv.setOnClickListener(v -> showAvatarPickerDialog());
+        headerCard.addView(btnChangeAv, avBtnLp);
+
+        TextView tvName = new TextView(this);
+        tvName.setText(userName);
+        tvName.setTextColor(primaryText);
+        tvName.setTextSize(20f);
+        tvName.setTypeface(Typeface.DEFAULT_BOLD);
+        tvName.setPadding(0, 14, 0, 4);
+        headerCard.addView(tvName);
+
+        TextView tvEmail = new TextView(this);
+        tvEmail.setText(userEmail);
+        tvEmail.setTextColor(subText);
+        tvEmail.setTextSize(12.5f);
+        headerCard.addView(tvEmail);
+
+        LinearLayout statsRow = new LinearLayout(this);
+        statsRow.setOrientation(LinearLayout.HORIZONTAL);
+        statsRow.setPadding(0, 28, 0, 0);
+
+        int favs = dao.getFavorites().size();
+        int watched = dao.getHistory().size();
+        int comments = commentDao.getCommentedAnimeIds().size();
+        String[][] stats = {{String.valueOf(favs), "Saved"}, {String.valueOf(watched), "Watched"}, {String.valueOf(comments), "Reviews"}};
+        for (String[] st : stats) {
+            LinearLayout col = new LinearLayout(this);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.setGravity(Gravity.CENTER);
+            TextView v = new TextView(this);
+            v.setText(st[0]);
+            v.setTextColor(Color.parseColor("#7C4DFF"));
+            v.setTextSize(16f);
+            v.setTypeface(Typeface.DEFAULT_BOLD);
+            TextView l = new TextView(this);
+            l.setText(st[1]);
+            l.setTextColor(subText);
+            l.setTextSize(11.5f);
+            col.addView(v);
+            col.addView(l);
+            statsRow.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
+        headerCard.addView(statsRow, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        box.addView(headerCard);
+
+        // 2. Quick Profile Actions (Clean & Non-Cluttered)
+        TextView btnEditProfile = makeProfileMenuRow("Edit Display Name", userName, cardHex, strokeHex, primaryText, subText);
+        btnEditProfile.setOnClickListener(v -> {
+            EditText et = new EditText(this);
+            et.setText(userName);
+            et.setPadding(36, 28, 36, 28);
+            new AlertDialog.Builder(this)
+                    .setTitle("Update Display Name")
+                    .setView(et)
+                    .setPositiveButton("Save", (d, w) -> {
+                        String n = et.getText().toString().trim();
+                        if (!n.isEmpty()) {
+                            auth.edit().putString("user_name", n).apply();
+                            buildProfileView();
+                            toast("Display name updated!");
+                        }
+                    })
+                    .setNegativeButton("Cancel", null)
+                    .show();
+        });
+        box.addView(btnEditProfile);
+
+        // 3. Collapsible Settings Accordion
+        TextView btnToggleSettings = makeProfileMenuRow(
+                settingsExpanded ? "App Settings & Preferences  ▲" : "App Settings & Preferences  ▼",
+                "Theme, Playback, AI Genre & Cache", cardHex, "#7C4DFF", primaryText, subText);
+        btnToggleSettings.setOnClickListener(v -> {
+            settingsExpanded = !settingsExpanded;
+            buildProfileView();
+        });
+        box.addView(btnToggleSettings);
+
+        if (settingsExpanded) {
+            LinearLayout setCard = new LinearLayout(this);
+            setCard.setOrientation(LinearLayout.VERTICAL);
+            setCard.setPadding(28, 22, 28, 24);
+            setCard.setBackground(roundBox(cardHex, strokeHex, 22f));
+            LinearLayout.LayoutParams scLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            scLp.setMargins(0, 12, 0, 0);
+
+            // Setting 1: Dark / Light Theme
+            setCard.addView(makeSwitchRow("Light Mode Theme", isLightTheme, primaryText, (b, checked) -> {
+                isLightTheme = checked;
+                prefs.edit().putBoolean("light_theme", checked).apply();
+                applyTheme();
+                buildProfileView();
+            }));
+
+            // Setting 2: Auto-Play Episodes
+            boolean autoPlay = prefs.getBoolean("auto_play", true);
+            setCard.addView(makeSwitchRow("Auto-Play Episodes", autoPlay, primaryText, (b, checked) -> {
+                prefs.edit().putBoolean("auto_play", checked).apply();
+                toast("Auto-Play " + (checked ? "Enabled" : "Disabled"));
+            }));
+
+            // Setting 3: HD Quality Stream
+            boolean hdStream = prefs.getBoolean("hd_stream", true);
+            setCard.addView(makeSwitchRow("Prefer HD Quality (1080p)", hdStream, primaryText, (b, checked) -> {
+                prefs.edit().putBoolean("hd_stream", checked).apply();
+                toast("Stream quality updated");
+            }));
+
+            // Setting 4: Preferred AI Recommendation Genre
+            String curGenre = prefs.getString("pref_genre", "Action");
+            TextView btnGenre = new TextView(this);
+            btnGenre.setText("Preferred AI Genre: " + curGenre + "  (Tap to change)");
+            btnGenre.setTextColor(Color.parseColor("#7C4DFF"));
+            btnGenre.setTextSize(13f);
+            btnGenre.setTypeface(Typeface.DEFAULT_BOLD);
+            btnGenre.setPadding(8, 22, 8, 22);
+            btnGenre.setOnClickListener(v -> {
+                String[] genres = {"Action", "Fantasy", "Adventure", "Comedy", "Drama", "Sci-Fi", "Slice of Life"};
+                new AlertDialog.Builder(this)
+                        .setTitle("Select Preferred Genre for AI Feed")
+                        .setItems(genres, (d, which) -> {
+                            prefs.edit().putString("pref_genre", genres[which]).apply();
+                            buildProfileView();
+                            toast("For You AI tuned to " + genres[which]);
+                        })
+                        .show();
+            });
+            setCard.addView(btnGenre);
+
+            // Setting 5: Clear Offline Cache
+            TextView btnClearCache = new TextView(this);
+            btnClearCache.setText("Clear Offline Metadata Cache");
+            btnClearCache.setTextColor(subText);
+            btnClearCache.setTextSize(13f);
+            btnClearCache.setPadding(8, 16, 8, 16);
+            btnClearCache.setOnClickListener(v -> {
+                getSharedPreferences("kairo_offline_cache", MODE_PRIVATE).edit().clear().apply();
+                toast("Offline metadata cache cleared");
+            });
+            setCard.addView(btnClearCache);
+
+            box.addView(setCard, scLp);
+        }
+
+        // 4. Sign Out Button
+        TextView btnLogout = new TextView(this);
+        btnLogout.setText("Sign Out");
+        btnLogout.setTextColor(Color.parseColor("#FF5252"));
+        btnLogout.setTextSize(13.5f);
+        btnLogout.setTypeface(Typeface.DEFAULT_BOLD);
+        btnLogout.setGravity(Gravity.CENTER);
+        btnLogout.setPadding(24, 22, 24, 22);
+        btnLogout.setBackground(roundBox(cardHex, "#FF5252", 22f));
+        LinearLayout.LayoutParams loLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        loLp.setMargins(0, 24, 0, 0);
+        btnLogout.setOnClickListener(v -> {
+            auth.edit().putBoolean("is_logged_in", false).apply();
+            startActivity(new Intent(this, LoginActivity.class));
+            finish();
+        });
+        box.addView(btnLogout, loLp);
+
+        profileContainer.addView(box);
+    }
+
+    TextView makeProfileMenuRow(String titleTxt, String subTxt, String cardHex, String strokeHex, int pCol, int sCol) {
+        TextView tv = new TextView(this);
+        tv.setText(titleTxt + "\n" + subTxt);
+        tv.setTextColor(pCol);
+        tv.setTextSize(13.5f);
+        tv.setTypeface(Typeface.DEFAULT_BOLD);
+        tv.setPadding(28, 22, 28, 22);
+        tv.setBackground(roundBox(cardHex, strokeHex, 22f));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, 20, 0, 0);
+        tv.setLayoutParams(lp);
+        return tv;
+    }
+
+    LinearLayout makeSwitchRow(String label, boolean checked, int textCol, CompoundButton.OnCheckedChangeListener listener) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(8, 12, 8, 12);
+        TextView tv = new TextView(this);
+        tv.setText(label);
+        tv.setTextColor(textCol);
+        tv.setTextSize(13.5f);
+        row.addView(tv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        Switch sw = new Switch(this);
+        sw.setChecked(checked);
+        sw.setOnCheckedChangeListener(listener);
+        row.addView(sw);
+        return row;
+    }
+
+    void showAvatarPickerDialog() {
+        Dialog dlg = new Dialog(this);
+        dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        if (dlg.getWindow() != null) dlg.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(36, 36, 36, 36);
+        box.setBackground(roundBox("#161822", "#7C4DFF", 28f));
+
+        TextView heading = new TextView(this);
+        heading.setText("Choose Your Anime Avatar");
+        heading.setTextColor(Color.WHITE);
+        heading.setTextSize(17f);
+        heading.setTypeface(Typeface.DEFAULT_BOLD);
+        heading.setPadding(0, 0, 0, 20);
+        box.addView(heading);
+
+        LinearLayout avatarsList = new LinearLayout(this);
+        avatarsList.setOrientation(LinearLayout.VERTICAL);
+        TextView loadingTxt = new TextView(this);
+        loadingTxt.setText("Loading 5 anime characters...");
+        loadingTxt.setTextColor(Color.parseColor("#9E9EB3"));
+        avatarsList.addView(loadingTxt);
+        box.addView(avatarsList);
+
+        // Fetch live AniList HD images for Gojo, Tanjiro, Nezuko, Anya, Hinata
+        io.execute(() -> {
+            String[] names = {"Satoru Gojo", "Tanjiro Kamado", "Nezuko Kamado", "Anya Forger", "Hinata Hyuga"};
+            List<String[]> loaded = new ArrayList<>();
+            for (String n : names) {
+                try {
+                    String gql = "query { Character(search: \"" + n + "\") { name { full } image { large } } }";
+                    JSONObject payload = new JSONObject();
+                    payload.put("query", gql);
+                    HttpURLConnection c = (HttpURLConnection) new URL("https://" + "graphql.anilist.co").openConnection();
+                    c.setRequestMethod("POST");
+                    c.setRequestProperty("Content-Type", "application/json");
+                    c.setDoOutput(true);
+                    try (OutputStream os = c.getOutputStream()) { os.write(payload.toString().getBytes("UTF-8")); }
+                    StringBuilder sb = new StringBuilder();
+                    try (BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream()))) {
+                        for (String line; (line = br.readLine()) != null; ) sb.append(line);
+                    }
+                    JSONObject ch = new JSONObject(sb.toString()).getJSONObject("data").getJSONObject("Character");
+                    loaded.add(new String[]{ch.getJSONObject("name").optString("full", n), ch.getJSONObject("image").optString("large", "")});
+                } catch (Exception ignored) {
+                    loaded.add(new String[]{n, ""});
+                }
+            }
+
+            runOnUiThread(() -> {
+                avatarsList.removeAllViews();
+                for (String[] item : loaded) {
+                    LinearLayout row = new LinearLayout(this);
+                    row.setOrientation(LinearLayout.HORIZONTAL);
+                    row.setGravity(Gravity.CENTER_VERTICAL);
+                    row.setPadding(16, 14, 16, 14);
+                    row.setBackground(roundBox("#1F2232", "#2F324A", 18f));
+                    LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(620, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    rLp.setMargins(0, 0, 0, 12);
+
+                    ImageView iv = new ImageView(this);
+                    iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                    iv.setBackground(roundBox("#0B0C10", null, 45f));
+                    iv.setClipToOutline(true);
+                    row.addView(iv, new LinearLayout.LayoutParams(90, 90));
+                    Glide.with(this).load(item[1]).placeholder(R.mipmap.ic_launcher).into(iv);
+
+                    TextView tv = new TextView(this);
+                    tv.setText(item[0]);
+                    tv.setTextColor(Color.WHITE);
+                    tv.setTextSize(14f);
+                    tv.setTypeface(Typeface.DEFAULT_BOLD);
+                    tv.setPadding(24, 0, 0, 0);
+                    row.addView(tv);
+
+                    row.setOnClickListener(v -> {
+                        getSharedPreferences("kairo_auth", MODE_PRIVATE).edit().putString("user_avatar", item[1]).apply();
+                        dlg.dismiss();
+                        buildProfileView();
+                        toast(item[0] + " selected!");
+                    });
+                    avatarsList.addView(row, rLp);
+                }
+            });
+        });
+
+        TextView btnGal = new TextView(this);
+        btnGal.setText("Choose Photo from Gallery");
+        btnGal.setTextColor(Color.WHITE);
+        btnGal.setTextSize(13f);
+        btnGal.setTypeface(Typeface.DEFAULT_BOLD);
+        btnGal.setGravity(Gravity.CENTER);
+        btnGal.setPadding(24, 20, 24, 20);
+        btnGal.setBackground(roundBox("#7C4DFF", null, 18f));
+        btnGal.setOnClickListener(v -> {
+            dlg.dismiss();
+            avatarPicker.launch("image/*");
+        });
+        box.addView(btnGal, new LinearLayout.LayoutParams(620, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        dlg.setContentView(box);
+        dlg.show();
+    }
+
+    void applyTheme() {
+        int bg = isLightTheme ? Color.parseColor("#F5F6FA") : Color.parseColor("#0B0C10");
+        int barBg = isLightTheme ? Color.parseColor("#FFFFFF") : Color.parseColor("#13151E");
+        int titleCol = isLightTheme ? Color.parseColor("#12131A") : Color.WHITE;
+        if (rootLayout != null) rootLayout.setBackgroundColor(bg);
+        if (navRow != null) navRow.setBackgroundColor(barBg);
+        if (title != null) title.setTextColor(titleCol);
+        if (adapter != null) adapter.notifyDataSetChanged();
+    }
+
+    void loadCharacters(boolean reset) {
+        if (loadingMoreChars) return;
+        loadingMoreChars = true;
+        if (reset) swipeRefresh.setRefreshing(true);
+        io.execute(() -> {
+            List<JSONObject> chars = AnimeNetwork.fetchCharacters(charPage);
+            runOnUiThread(() -> {
+                if (reset) items.clear();
+                items.addAll(chars);
+                adapter.notifyDataSetChanged();
+                swipeRefresh.setRefreshing(false);
+                loadingMoreChars = false;
+            });
+        });
+    }
+
+    void snap(Bitmap bmp) {
+        if (bmp == null) return;
+        snapResultCard.setOnClickListener(null);
+        snapResultCard.setVisibility(View.VISIBLE);
+        snapResultImg.setImageBitmap(bmp);
+        snapResultTitle.setText("Identifying Character & Series...");
+        snapResultInfo.setText("Scanning image with Kairo AI...");
+
+        io.execute(() -> {
+            try {
+                ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                bmp.compress(Bitmap.CompressFormat.JPEG, 85, baos);
+                String scanUrl = "https://" + "api.trace.moe" + "/" + "search";
+                HttpURLConnection c = (HttpURLConnection) new URL(scanUrl).openConnection();
+                c.setRequestMethod("POST");
+                c.setRequestProperty("Content-Type", "image/jpeg");
+                c.setConnectTimeout(10000);
+                c.setReadTimeout(12000);
+                c.setDoOutput(true);
+                try (OutputStream os = c.getOutputStream()) { os.write(baos.toByteArray()); }
+
+                StringBuilder sb = new StringBuilder();
+                try (BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream()))) {
+                    for (String line; (line = br.readLine()) != null; ) sb.append(line);
+                }
+                JSONArray results = new JSONObject(sb.toString()).getJSONArray("result");
+                JSONObject top = results.getJSONObject(0);
+                int anilistId = top.optInt("anilist", 0);
+                String rawFile = top.optString("filename", "Anime Series");
+                String cleanSeries = rawFile.replaceAll("\\[.*?\\]", "").replaceAll("\\.mp4|\\.mkv", "").trim();
+                int ep = top.optInt("episode", 1);
+                int sim = (int) (top.optDouble("similarity", 0) * 100);
+
+                String[] resolved = anilistId > 0 ? AnimeNetwork.resolveCharacterByAnilistId(anilistId) : null;
+                String charName = (resolved != null && !resolved[0].isEmpty()) ? resolved[0] : "Main Character";
+                String seriesName = (resolved != null && !resolved[1].isEmpty()) ? resolved[1] : cleanSeries;
+
+                runOnUiThread(() -> {
+                    snapResultTitle.setText("Character: " + charName);
+                    snapResultInfo.setText("Series: " + seriesName + "\nEpisode " + ep + "  •  " + sim + "% Match");
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    snapResultTitle.setText("Could Not Scan Image");
+                    snapResultInfo.setText("Please check your internet connection and try again");
+                });
+            }
+        });
+    }
+
+    void showCharacterZoom(JSONObject c) {
+        Dialog dlg = new Dialog(this);
+        dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        if (dlg.getWindow() != null) dlg.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(36, 36, 36, 36);
+        box.setBackground(roundBox("#161822", "#7C4DFF", 32f));
+
+        ImageView bigImg = new ImageView(this);
+        bigImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        bigImg.setBackground(roundBox("#0B0C10", null, 24f));
+        bigImg.setClipToOutline(true);
+        box.addView(bigImg, new LinearLayout.LayoutParams(620, 660));
+        Glide.with(this).load(c.optString("img")).placeholder(R.drawable.fg).into(bigImg);
+
+        TextView tvName = new TextView(this);
+        tvName.setText(c.optString("char_name"));
+        tvName.setTextColor(Color.WHITE);
+        tvName.setTextSize(19f);
+        tvName.setTypeface(Typeface.DEFAULT_BOLD);
+        tvName.setPadding(0, 24, 0, 6);
+        box.addView(tvName);
+
+        TextView tvSeries = new TextView(this);
+        tvSeries.setText("Series: " + c.optString("series"));
+        tvSeries.setTextColor(Color.parseColor("#BB86FC"));
+        tvSeries.setTextSize(13.5f);
+        tvSeries.setTypeface(Typeface.DEFAULT_BOLD);
+        tvSeries.setPadding(0, 0, 0, 14);
+        box.addView(tvSeries);
+
+        TextView tvDesc = new TextView(this);
+        String desc = c.optString("desc", "");
+        if (desc.length() > 220) desc = desc.substring(0, 220) + "...";
+        tvDesc.setText(desc.isEmpty() ? "Iconic anime character featured in Kairo." : desc);
+        tvDesc.setTextColor(Color.parseColor("#B8B8C7"));
+        tvDesc.setTextSize(12.5f);
+        tvDesc.setMaxWidth(620);
+        tvDesc.setPadding(0, 0, 0, 24);
+        box.addView(tvDesc);
+
+        TextView btnClose = new TextView(this);
+        btnClose.setText("Close");
+        btnClose.setTextColor(Color.WHITE);
+        btnClose.setTextSize(13.5f);
+        btnClose.setTypeface(Typeface.DEFAULT_BOLD);
+        btnClose.setGravity(Gravity.CENTER);
+        btnClose.setPadding(24, 20, 24, 20);
+        btnClose.setBackground(roundBox("#7C4DFF", null, 20f));
+        btnClose.setOnClickListener(v -> dlg.dismiss());
+        box.addView(btnClose, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        dlg.setContentView(box);
+        dlg.show();
+    }
+
+    void open(JSONObject a) {
+        String id = a.optString("id");
+        if (id.isEmpty() || id.startsWith("p")) return;
+
+        if (id.startsWith("dl_") && a.has("uri")) {
+            startActivity(new Intent(this, PlayerActivity.class)
+                    .putExtra("uri", a.optString("uri"))
+                    .putExtra("title", a.optString("title")));
+            return;
+        }
+
+        Intent i = new Intent(this, DetailActivity.class);
+        i.putExtra("id", id);
+        i.putExtra("title", a.optString("title"));
+        i.putExtra("img", a.optString("img"));
+        i.putExtra("genres", a.optString("genres"));
+        i.putExtra("synopsis", a.optString("synopsis"));
+        i.putExtra("info", a.optString("info"));
+        i.putExtra("uri", a.optString("uri"));
+        startActivity(i);
+    }
+
+    public static JSONObject make(String... vals) {
+        JSONObject o = new JSONObject();
+        String[] keys = {
+                "id", "title", "img", "banner", "score", "info",
+                "genres", "synopsis", "season", "episodes", "status",
+                "uri", "match", "char_name", "series", "desc", "ep", "time"
+        };
+        try {
+            for (int i = 0; i < Math.min(vals.length, keys.length); i++) {
+                if (vals[i] != null && !vals[i].isEmpty()) o.put(keys[i], vals[i]);
+            }
+        } catch (Exception ignored) {}
+        return o;
+    }
+
+    GradientDrawable roundBox(String fillHex, String strokeHex, float radius) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(Color.parseColor(fillHex));
+        d.setCornerRadius(radius);
+        if (strokeHex != null) d.setStroke(2, Color.parseColor(strokeHex));
+        return d;
+    }
+
+    Drawable drawVectorIcon(String type, int color) {
+        Bitmap bmp = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(bmp);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(color);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(5f);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setStrokeJoin(Paint.Join.ROUND);
+
+        if ("search".equals(type)) {
+            c.drawCircle(28, 28, 16, p);
+            c.drawLine(40, 40, 52, 52, p);
+        } else if ("bookmark".equals(type)) {
+            Path path = new Path();
+            path.moveTo(18, 12);
+            path.lineTo(46, 12);
+            path.lineTo(46, 52);
+            path.lineTo(32, 41);
+            path.lineTo(18, 52);
+            path.close();
+            p.setStyle(Paint.Style.FILL);
+            c.drawPath(path, p);
+        } else {
+            Path path = new Path();
+            path.moveTo(32, 8);
+            path.quadTo(32, 32, 56, 32);
+            path.quadTo(32, 32, 32, 56);
+            path.quadTo(32, 32, 8, 32);
+            path.quadTo(32, 32, 32, 8);
+            p.setStyle(Paint.Style.FILL);
+            c.drawPath(path, p);
+        }
+        return new BitmapDrawable(getResources(), bmp);
+    }
+
+    void highlightChips(int activeIdx) {
+        for (int i = 0; i < genreRow.getChildCount(); i++) {
+            TextView chip = (TextView) genreRow.getChildAt(i);
+            if (i == activeIdx) {
+                chip.setTextColor(Color.WHITE);
+                chip.setBackground(roundBox("#7C4DFF", null, 30f));
+            } else {
+                chip.setTextColor(isLightTheme ? Color.parseColor("#5A5B6E") : Color.parseColor("#9E9EB3"));
+                chip.setBackground(roundBox(isLightTheme ? "#FFFFFF" : "#161822", isLightTheme ? "#DCDCE6" : "#26293A", 30f));
+            }
+        }
+    }
+
+    void toast(String s) { runOnUiThread(() -> Toast.makeText(this, s, Toast.LENGTH_SHORT).show()); }
+}
