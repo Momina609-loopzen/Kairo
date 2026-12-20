@@ -44,7 +44,7 @@ public class AnimeNetwork {
     }
 
     public static List<JSONObject> fetchAnime(String search, String genre, String sort) {
-        String cacheKey = "anime_" + (search == null ? "" : search) + "_" + (genre == null ? "" : genre) + "_" + sort;
+        String cacheKey = "anime_v2_" + (search == null ? "" : search) + "_" + (genre == null ? "" : genre) + "_" + sort;
         try {
             StringBuilder args = new StringBuilder("type: ANIME, isAdult: false");
             if (search != null && !search.isEmpty()) args.append(", search: \"").append(search.replace("\"", "")).append("\"");
@@ -55,7 +55,7 @@ public class AnimeNetwork {
 
             String gql = "query { Page(page: 1, perPage: 20) { media(" + args + ") { " +
                     "id title { romaji english } coverImage { extraLarge large } bannerImage " +
-                    "averageScore episodes season seasonYear status genres description(asHtml: false) } } }";
+                    "trailer { id site } averageScore episodes season seasonYear status genres description(asHtml: false) } } }";
 
             JSONArray media = new JSONObject(postGraphQL(gql)).getJSONObject("data").getJSONObject("Page").getJSONArray("media");
             List<JSONObject> out = new ArrayList<>();
@@ -72,6 +72,14 @@ public class AnimeNetwork {
                 int eps = m.optInt("episodes", 12);
                 String season = m.isNull("season") ? "Season 1" : m.getString("season") + " " + m.optInt("seasonYear", 2024);
 
+                String trailerUri = "";
+                if (!m.isNull("trailer")) {
+                    JSONObject tr = m.getJSONObject("trailer");
+                    if ("youtube".equalsIgnoreCase(tr.optString("site")) && !tr.isNull("id")) {
+                        trailerUri = "yt:" + tr.getString("id");
+                    }
+                }
+
                 JSONArray gArr = m.getJSONArray("genres");
                 StringBuilder gStr = new StringBuilder();
                 for (int j = 0; j < gArr.length(); j++) {
@@ -81,7 +89,7 @@ public class AnimeNetwork {
                 String desc = m.isNull("description") ? "" : m.getString("description").replaceAll("<[^>]*>", "");
                 JSONObject item = MainActivity.make(String.valueOf(m.getInt("id")), title, poster, banner, score,
                         season + " • " + eps + " Eps", gStr.toString(), desc, season, String.valueOf(eps),
-                        m.optString("status", "FINISHED"), "", "", "", "", "", "", "");
+                        m.optString("status", "FINISHED"), trailerUri, "", "", "", "", "", "");
                 out.add(item);
                 toCache.put(item);
             }
@@ -108,37 +116,37 @@ public class AnimeNetwork {
                         "https://anilist.co",
                         "8.9", "Popular • 26 Eps", "Action • Fantasy • Adventure",
                         "Tanjiro sets out to become a demon slayer to avenge his family and cure his sister Nezuko.",
-                        "SPRING 2019", "26", "FINISHED", "", "96", "", "", "", "", ""),
+                        "SPRING 2019", "26", "FINISHED", "yt:VQGCKyvzIM4", "96", "", "", "", "", ""),
                 MainActivity.make("113415", "Jujutsu Kaisen",
                         "https://anilist.co",
                         "https://anilist.co",
                         "8.8", "Popular • 24 Eps", "Action • Fantasy • Supernatural",
-                        "Yuji Itadori swallows a cursed talisman and enters a world of jujutsu sorcerers and curses.",
-                        "FALL 2020", "24", "FINISHED", "", "94", "", "", "", "", ""),
+                        "Yuji Itadori swallows a cursed talisman and enters a world of jujutsu sorers and curses.",
+                        "FALL 2020", "24", "FINISHED", "yt:pkKu9hLT-t8", "94", "", "", "", "", ""),
                 MainActivity.make("16498", "Attack on Titan",
                         "https://anilist.co",
                         "https://anilist.co",
                         "9.1", "Popular • 25 Eps", "Action • Drama • Fantasy",
                         "Humanity fights for survival behind giant walls against man-eating Titans.",
-                        "SPRING 2013", "25", "FINISHED", "", "92", "", "", "", "", ""),
+                        "SPRING 2013", "25", "FINISHED", "yt:MGRm4IzK1SQ", "92", "", "", "", "", ""),
                 MainActivity.make("140960", "SPY x FAMILY",
                         "https://anilist.co",
                         "https://anilist.co",
                         "8.7", "Popular • 25 Eps", "Action • Comedy • Slice of Life",
                         "A spy, an assassin, and a telepath form a fake family while hiding their true identities.",
-                        "SPRING 2022", "25", "FINISHED", "", "90", "", "", "", "", ""),
+                        "SPRING 2022", "25", "FINISHED", "yt:ofXigq9aIpo", "90", "", "", "", "", ""),
                 MainActivity.make("1535", "Death Note",
                         "https://anilist.co",
                         "https://anilist.co",
                         "8.8", "Popular • 37 Eps", "Mystery • Psychological • Sci-Fi",
                         "A high school student discovers a supernatural notebook capable of killing anyone whose name is written in it.",
-                        "FALL 2006", "37", "FINISHED", "", "89", "", "", "", "", ""),
+                        "FALL 2006", "37", "FINISHED", "yt:NlJZ-YgAt-c", "89", "", "", "", "", ""),
                 MainActivity.make("154587", "Frieren: Beyond Journey's End",
                         "https://anilist.co",
                         "https://anilist.co",
                         "9.2", "Popular • 28 Eps", "Adventure • Drama • Fantasy",
                         "An elven mage reflects on friendship and mortality after the defeat of the Demon King.",
-                        "FALL 2023", "28", "FINISHED", "", "95", "", "", "", "", "")
+                        "FALL 2023", "28", "FINISHED", "yt:Iwr1aLEDpe4", "95", "", "", "", "", "")
         );
 
         List<JSONObject> filtered = new ArrayList<>();
@@ -204,28 +212,7 @@ public class AnimeNetwork {
                 if (!out.isEmpty()) return out;
             } catch (Exception ignored) { }
         }
-
-        List<JSONObject> offlineChars = new ArrayList<>();
-        String[][] fallback = {
-                {"Satoru Gojo", "Jujutsu Kaisen", "https://anilist.co", "The strongest jujutsu sorcerer and teacher at Tokyo Jujutsu High."},
-                {"Tanjiro Kamado", "Demon Slayer", "https://anilist.co", "Kind-hearted demon slayer with a heightened sense of smell."},
-                {"Levi Ackerman", "Attack on Titan", "https://anilist.co", "Captain of the Special Operations Squad, humanity's strongest soldier."},
-                {"Anya Forger", "SPY x FAMILY", "https://anilist.co", "A cheerful young telepath adopted by Loid and Yor Forger."},
-                {"Naruto Uzumaki", "Naruto", "https://anilist.co", "Hero of the Hidden Leaf Village and Seventh Hokage."},
-                {"Monkey D. Luffy", "One Piece", "https://anilist.co", "Captain of the Straw Hat Pirates aiming to become King of the Pirates."}
-        };
-        for (int i = 0; i < fallback.length; i++) {
-            try {
-                JSONObject obj = new JSONObject();
-                obj.put("id", "c" + page + "_" + i);
-                obj.put("char_name", fallback[i][0]);
-                obj.put("series", fallback[i][1]);
-                obj.put("img", fallback[i][2]);
-                obj.put("desc", fallback[i][3]);
-                offlineChars.add(obj);
-            } catch (Exception ignored) { }
-        }
-        return offlineChars;
+        return new ArrayList<>();
     }
 
     public static List<String> fetchSeriesEpisodes(String animeId, String animeTitle) {
@@ -251,4 +238,3 @@ public class AnimeNetwork {
         return list;
     }
 }
-
