@@ -641,3 +641,216 @@ public class MainActivity extends AppCompatActivity {
             });
         });
     }
+    void loadCharacters(boolean reset) {
+        if (loadingMoreChars) return;
+        loadingMoreChars = true;
+        if (reset) swipeRefresh.setRefreshing(true);
+        io.execute(() -> {
+            List<JSONObject> chars = AnimeNetwork.fetchCharacters(charPage);
+            runOnUiThread(() -> {
+                if (reset) items.clear();
+                items.addAll(chars);
+                adapter.notifyDataSetChanged();
+                swipeRefresh.setRefreshing(false);
+                loadingMoreChars = false;
+            });
+        });
+    }
+
+    void snap(Bitmap bmp) {
+        if (bmp == null) return;
+        snapResultCard.setVisibility(View.VISIBLE);
+        snapResultImg.setImageBitmap(bmp);
+        snapResultTitle.setText("Scanning Character & Series...");
+        snapResultInfo.setText("Analyzing image with AI...");
+
+        io.execute(() -> {
+            try {
+                ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                bmp.compress(Bitmap.CompressFormat.JPEG, 85, baos);
+                HttpURLConnection c = (HttpURLConnection) new URL("https://trace.moe").openConnection();
+                c.setRequestMethod("POST");
+                c.setRequestProperty("Content-Type", "image/jpeg");
+                c.setConnectTimeout(10000);
+                c.setReadTimeout(12000);
+                c.setDoOutput(true);
+                try (OutputStream os = c.getOutputStream()) { os.write(baos.toByteArray()); }
+
+                StringBuilder sb = new StringBuilder();
+                try (BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream()))) {
+                    for (String line; (line = br.readLine()) != null; ) sb.append(line);
+                }
+                JSONObject top = new JSONObject(sb.toString()).getJSONArray("result").getJSONObject(0);
+                int anilistId = top.optInt("anilist", 0);
+                String fallbackSeries = top.optString("filename", "Unknown Series");
+                int ep = top.optInt("episode", 1);
+                int sim = (int) (top.optDouble("similarity", 0) * 100);
+
+                String[] resolved = anilistId > 0 ? AnimeNetwork.resolveCharacterByAnilistId(anilistId) : null;
+                String charName = resolved != null ? resolved[0] : "Detected Character";
+                String seriesName = resolved != null ? resolved[1] : fallbackSeries;
+
+                runOnUiThread(() -> {
+                    snapResultTitle.setText("Character: " + charName);
+                    snapResultInfo.setText("Series: " + seriesName + "\nEp " + ep + "  •  " + sim + "% Match");
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    snapResultTitle.setText("Offline or Match Not Found");
+                    snapResultInfo.setText("Connect to internet for live image scan, or browse characters below");
+                });
+            }
+        });
+    }
+
+    void showCharacterZoom(JSONObject c) {
+        Dialog dlg = new Dialog(this);
+        dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        if (dlg.getWindow() != null) {
+            dlg.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        }
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(36, 36, 36, 36);
+        box.setBackground(roundBox("#161822", "#7C4DFF", 32f));
+
+        ImageView bigImg = new ImageView(this);
+        bigImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        bigImg.setBackground(roundBox("#0B0C10", null, 24f));
+        bigImg.setClipToOutline(true);
+        box.addView(bigImg, new LinearLayout.LayoutParams(620, 660));
+        Glide.with(this).load(c.optString("img")).placeholder(R.drawable.fg).into(bigImg);
+
+        TextView tvName = new TextView(this);
+        tvName.setText(c.optString("char_name"));
+        tvName.setTextColor(Color.WHITE);
+        tvName.setTextSize(19f);
+        tvName.setTypeface(Typeface.DEFAULT_BOLD);
+        tvName.setPadding(0, 24, 0, 6);
+        box.addView(tvName);
+
+        TextView tvSeries = new TextView(this);
+        tvSeries.setText("Series: " + c.optString("series"));
+        tvSeries.setTextColor(Color.parseColor("#BB86FC"));
+        tvSeries.setTextSize(13.5f);
+        tvSeries.setTypeface(Typeface.DEFAULT_BOLD);
+        tvSeries.setPadding(0, 0, 0, 14);
+        box.addView(tvSeries);
+
+        TextView tvDesc = new TextView(this);
+        String desc = c.optString("desc", "");
+        if (desc.length() > 220) desc = desc.substring(0, 220) + "...";
+        tvDesc.setText(desc.isEmpty() ? "Iconic anime character featured in Kairo." : desc);
+        tvDesc.setTextColor(Color.parseColor("#B8B8C7"));
+        tvDesc.setTextSize(12.5f);
+        tvDesc.setMaxWidth(620);
+        tvDesc.setPadding(0, 0, 0, 24);
+        box.addView(tvDesc);
+
+        TextView btnClose = new TextView(this);
+        btnClose.setText("Close");
+        btnClose.setTextColor(Color.WHITE);
+        btnClose.setTextSize(13.5f);
+        btnClose.setTypeface(Typeface.DEFAULT_BOLD);
+        btnClose.setGravity(Gravity.CENTER);
+        btnClose.setPadding(24, 20, 24, 20);
+        btnClose.setBackground(roundBox("#7C4DFF", null, 20f));
+        btnClose.setOnClickListener(v -> dlg.dismiss());
+        box.addView(btnClose, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        dlg.setContentView(box);
+        dlg.show();
+    }
+
+    void open(JSONObject a) {
+        String id = a.optString("id");
+        if (id.isEmpty() || id.startsWith("p")) return;
+
+        Intent i = new Intent(this, DetailActivity.class);
+        i.putExtra("id", id);
+        i.putExtra("title", a.optString("title"));
+        i.putExtra("img", a.optString("img"));
+        i.putExtra("genres", a.optString("genres"));
+        i.putExtra("synopsis", a.optString("synopsis"));
+        i.putExtra("info", a.optString("info"));
+        startActivity(i);
+    }
+
+    public static JSONObject make(String... vals) {
+        JSONObject o = new JSONObject();
+        String[] keys = {
+                "id", "title", "img", "banner", "score", "info",
+                "genres", "synopsis", "season", "episodes", "status",
+                "uri", "match", "char_name", "series", "desc", "ep", "time"
+        };
+        try {
+            for (int i = 0; i < Math.min(vals.length, keys.length); i++) {
+                if (vals[i] != null && !vals[i].isEmpty()) {
+                    o.put(keys[i], vals[i]);
+                }
+            }
+        } catch (Exception ignored) {}
+        return o;
+    }
+
+    GradientDrawable roundBox(String fillHex, String strokeHex, float radius) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(Color.parseColor(fillHex));
+        d.setCornerRadius(radius);
+        if (strokeHex != null) d.setStroke(2, Color.parseColor(strokeHex));
+        return d;
+    }
+
+    Drawable drawVectorIcon(String type, int color) {
+        Bitmap bmp = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(bmp);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(color);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(5f);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setStrokeJoin(Paint.Join.ROUND);
+
+        if ("search".equals(type)) {
+            c.drawCircle(28, 28, 16, p);
+            c.drawLine(40, 40, 52, 52, p);
+        } else if ("bookmark".equals(type)) {
+            Path path = new Path();
+            path.moveTo(18, 12);
+            path.lineTo(46, 12);
+            path.lineTo(46, 52);
+            path.lineTo(32, 41);
+            path.lineTo(18, 52);
+            path.close();
+            p.setStyle(Paint.Style.FILL);
+            c.drawPath(path, p);
+        } else {
+            Path path = new Path();
+            path.moveTo(32, 8);
+            path.quadTo(32, 32, 56, 32);
+            path.quadTo(32, 32, 32, 56);
+            path.quadTo(32, 32, 8, 32);
+            path.quadTo(32, 32, 32, 8);
+            p.setStyle(Paint.Style.FILL);
+            c.drawPath(path, p);
+        }
+        return new BitmapDrawable(getResources(), bmp);
+    }
+
+    void highlightChips(int activeIdx) {
+        for (int i = 0; i < genreRow.getChildCount(); i++) {
+            TextView chip = (TextView) genreRow.getChildAt(i);
+            if (i == activeIdx) {
+                chip.setTextColor(Color.WHITE);
+                chip.setBackground(roundBox("#7C4DFF", null, 30f));
+            } else {
+                chip.setTextColor(Color.parseColor("#9E9EB3"));
+                chip.setBackground(roundBox("#161822", "#26293A", 30f));
+            }
+        }
+    }
+
+    void toast(String s) { runOnUiThread(() -> Toast.makeText(this, s, Toast.LENGTH_SHORT).show()); }
+}
