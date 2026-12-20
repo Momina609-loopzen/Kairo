@@ -96,40 +96,25 @@ public class AnimeNetwork {
         return out;
     }
 
-    public static List<JSONObject> fetchSeriesEpisodes(String animeId, String animeTitle) throws Exception {
-        List<JSONObject> list = new ArrayList<>();
+    public static List<String> fetchSeriesEpisodes(String animeId, String animeTitle) throws Exception {
+        List<String> list = new ArrayList<>();
         int idNum = 0;
         try { idNum = Integer.parseInt(animeId); } catch (Exception ignored) {}
         if (idNum <= 0) return list;
 
-        String gql = "query { Media(id: " + idNum + ", type: ANIME) { episodes bannerImage coverImage { extraLarge } streamingEpisodes { title thumbnail url site } } }";
+        String gql = "query { Media(id: " + idNum + ", type: ANIME) { episodes streamingEpisodes { title } } }";
         JSONObject media = new JSONObject(postGraphQL(gql)).getJSONObject("data").getJSONObject("Media");
-        String fallbackImg = !media.isNull("bannerImage") ? media.getString("bannerImage") : media.getJSONObject("coverImage").optString("extraLarge", "");
 
         JSONArray streams = media.optJSONArray("streamingEpisodes");
         if (streams != null && streams.length() > 0) {
             for (int i = 0; i < streams.length(); i++) {
-                JSONObject epObj = streams.getJSONObject(i);
-                JSONObject item = new JSONObject();
-                item.put("ep", String.valueOf(i + 1));
-                item.put("title", epObj.optString("title", animeTitle + " - Episode " + (i + 1)));
-                item.put("thumbnail", epObj.optString("thumbnail", fallbackImg));
-                item.put("img", epObj.optString("thumbnail", fallbackImg));
-                item.put("url", epObj.optString("url", ""));
-                item.put("site", epObj.optString("site", "Stream"));
-                list.add(item);
+                String epTitle = streams.getJSONObject(i).optString("title", "Episode " + (i + 1));
+                list.add(epTitle);
             }
         } else {
             int total = Math.min(Math.max(media.optInt("episodes", 12), 1), 24);
             for (int i = 1; i <= total; i++) {
-                JSONObject item = new JSONObject();
-                item.put("ep", String.valueOf(i));
-                item.put("title", animeTitle + " - Episode " + i);
-                item.put("thumbnail", fallbackImg);
-                item.put("img", fallbackImg);
-                item.put("url", "");
-                item.put("site", "HD");
-                list.add(item);
+                list.add("Episode " + i + " - " + animeTitle);
             }
         }
         return list;
