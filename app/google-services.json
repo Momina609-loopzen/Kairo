@@ -12,7 +12,12 @@
           "package_name": "com.momina.kairo"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "270087272061-7i6tappamc809n5o2t1i2blv9psbq7ig.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyBwGxS3SWtayVQPYxvJq9BeucSep95KITA"
@@ -20,7 +25,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "270087272061-7i6tappamc809n5o2t1i2blv9psbq7ig.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

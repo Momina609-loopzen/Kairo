@@ -63,11 +63,13 @@ public class LoginActivity extends AppCompatActivity {
             return;
         }
 
-        GoogleSignInOptions gso = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-                .requestIdToken(getString(R.string.default_web_client_id))
-                .requestEmail()
-                .build();
-        googleSignInClient = GoogleSignIn.getClient(this, gso);
+        int clientIdRes = getResources().getIdentifier("default_web_client_id", "string", getPackageName());
+        GoogleSignInOptions.Builder gsoBuilder = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+                .requestEmail();
+        if (clientIdRes != 0) {
+            gsoBuilder.requestIdToken(getString(clientIdRes));
+        }
+        googleSignInClient = GoogleSignIn.getClient(this, gsoBuilder.build());
 
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(Color.parseColor("#0B0C10"));
