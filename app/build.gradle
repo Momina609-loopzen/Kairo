@@ -38,4 +38,7 @@ dependencies {
     // Room Database (Favorites, Watch History, Downloads)
     implementation 'androidx.room:room-runtime:2.6.1'
     annotationProcessor 'androidx.room:room-compiler:2.6.1'
+
+    implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
+
 }
