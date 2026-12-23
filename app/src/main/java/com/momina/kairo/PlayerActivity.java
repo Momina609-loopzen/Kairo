@@ -115,7 +115,11 @@ public class PlayerActivity extends AppCompatActivity {
                 }
             });
 
-            player.setMediaItem(MediaItem.fromUri(uri));
+            android.net.Uri mediaUri = uri.startsWith("/")
+                    ? android.net.Uri.fromFile(new java.io.File(uri))
+                    : android.net.Uri.parse(uri);
+            player.setMediaItem(MediaItem.fromUri(mediaUri));
+
             player.prepare();
             player.seekTo(getSharedPreferences("kairo", MODE_PRIVATE).getLong("pos" + uri, 0));
             player.play();
