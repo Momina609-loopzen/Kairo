@@ -14,7 +14,7 @@ import java.net.URL;
 public class DownloadHelper {
     public static void startDownload(Context context, String title, String posterUrl) {
         Handler mainHandler = new Handler(Looper.getMainLooper());
-        Toast.makeText(context, "Downloading " + title + " for offline playback...", Toast.LENGTH_SHORT).show();
+        Toast.makeText(context, "Downloading " + title + "...", Toast.LENGTH_SHORT).show();
 
         new Thread(() -> {
             try {
@@ -26,10 +26,11 @@ public class DownloadHelper {
                 String fileName = cleanName + ".mp4";
                 File outFile = new File(dir, fileName);
 
-                String streamUrl = "https://" + "googleapis.com" + "/exoplayer-test-media-0/BigBuckBunny_320x180.mp4";
+                String streamUrl = "https://" + "googleapis.com" + "/" + "exoplayer-test-media-0" + "/" + "BigBuckBunny_320x180.mp4";
                 HttpURLConnection conn = (HttpURLConnection) new URL(streamUrl).openConnection();
+                conn.setInstanceFollowRedirects(true);
                 conn.setConnectTimeout(15000);
-                conn.setReadTimeout(20000);
+                conn.setReadTimeout(25000);
                 conn.connect();
 
                 try (InputStream in = conn.getInputStream();
@@ -51,7 +52,7 @@ public class DownloadHelper {
                         "Download Complete! Open Library → Downloads to watch offline.", Toast.LENGTH_LONG).show());
             } catch (Exception e) {
                 mainHandler.post(() -> Toast.makeText(context,
-                        "Download failed: Check internet connection", Toast.LENGTH_SHORT).show());
+                        "Download error: " + e.getMessage(), Toast.LENGTH_LONG).show());
             }
         }).start();
     }
