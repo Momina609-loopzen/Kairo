@@ -7,13 +7,22 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
-import android.widget.*;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import com.bumptech.glide.Glide;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.*;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class DetailActivity extends AppCompatActivity {
     final ExecutorService io = Executors.newSingleThreadExecutor();
@@ -33,121 +42,150 @@ public class DetailActivity extends AppCompatActivity {
         String synopsis = getIntent().getStringExtra("synopsis");
         String info = getIntent().getStringExtra("info");
 
+        if (animeId == null) animeId = "0";
+        if (animeTitle == null) animeTitle = "Anime Series";
+        if (genres == null) genres = "Action • Fantasy";
+        if (synopsis == null || synopsis.isEmpty()) synopsis = "Watch full HD episodes and explore series details on Kairo.";
+        if (info == null) info = "HD • Subtitled";
+
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(Color.parseColor("#0F1016"));
+        scroll.setBackgroundColor(Color.parseColor("#0B0C10"));
         scroll.setFillViewport(true);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(42, 42, 42, 48);
 
-        // Poster Card
-        FrameLayout posterBox = new FrameLayout(this);
-        posterBox.setBackground(roundBox("#1A1C29", "#2F324A", 36f));
-        posterBox.setClipToOutline(true);
-        ImageView poster = new ImageView(this);
-        poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        posterBox.addView(poster, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 580));
-        root.addView(posterBox);
-        Glide.with(this).load(img).into(poster);
+        // 1. Hero Banner Header
+        FrameLayout hero = new FrameLayout(this);
+        ImageView banner = new ImageView(this);
+        banner.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        Glide.with(this).load(img).placeholder(R.drawable.fg).into(banner);
+        hero.addView(banner, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 580));
 
-        // Title & Metadata
+        View scrim = new View(this);
+        scrim.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{Color.parseColor("#330B0C10"), Color.parseColor("#FF0B0C10")}));
+        hero.addView(scrim, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 580));
+
+        TextView btnBack = new TextView(this);
+        btnBack.setText("← Back");
+        btnBack.setTextColor(Color.WHITE);
+        btnBack.setTextSize(13f);
+        btnBack.setTypeface(Typeface.DEFAULT_BOLD);
+        btnBack.setPadding(32, 16, 32, 16);
+        btnBack.setBackground(roundBox("#CC161822", "#3A3D52", 40f));
+        btnBack.setOnClickListener(v -> finish());
+        FrameLayout.LayoutParams backLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START);
+        backLp.setMargins(36, 44, 0, 0);
+        hero.addView(btnBack, backLp);
+        root.addView(hero);
+
+        // 2. Content Body
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(44, 0, 44, 60);
+
         TextView tvTitle = new TextView(this);
         tvTitle.setText(animeTitle);
         tvTitle.setTextColor(Color.WHITE);
-        tvTitle.setTextSize(22f);
+        tvTitle.setTextSize(23f);
         tvTitle.setTypeface(Typeface.DEFAULT_BOLD);
-        tvTitle.setPadding(0, 32, 0, 10);
-        root.addView(tvTitle);
+        body.addView(tvTitle);
 
         TextView tvMeta = new TextView(this);
         tvMeta.setText(info);
-        tvMeta.setTextColor(Color.parseColor("#BB86FC"));
+        tvMeta.setTextColor(Color.parseColor("#9E9EB3"));
         tvMeta.setTextSize(13f);
-        tvMeta.setTypeface(Typeface.DEFAULT_BOLD);
-        tvMeta.setPadding(0, 0, 0, 32);
-        root.addView(tvMeta);
+        tvMeta.setPadding(0, 10, 0, 18);
+        body.addView(tvMeta);
 
-        // Action Buttons Row ("Watch Ep 1" & "Add to My List")
-        LinearLayout btnRow = new LinearLayout(this);
-        btnRow.setOrientation(LinearLayout.HORIZONTAL);
+        TextView tvGenres = new TextView(this);
+        tvGenres.setText(genres);
+        tvGenres.setTextColor(Color.parseColor("#BB86FC"));
+        tvGenres.setTextSize(12.5f);
+        tvGenres.setTypeface(Typeface.DEFAULT_BOLD);
+        tvGenres.setPadding(24, 10, 24, 10);
+        tvGenres.setBackground(roundBox("#1E1B2E", "#7C4DFF", 20f));
+        LinearLayout.LayoutParams gLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        gLp.setMargins(0, 0, 0, 28);
+        body.addView(tvGenres, gLp);
+
+        // Action Row (Watch + Save)
+        LinearLayout actionRow = new LinearLayout(this);
+        actionRow.setOrientation(LinearLayout.HORIZONTAL);
+        actionRow.setWeightSum(2f);
 
         TextView btnStream = makeButton("Watch Ep 1", "#7C4DFF", null, "#FFFFFF");
-        TextView btnFav = makeButton("Add to My List", "#1E2030", null, "#FFFFFF");
+        LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        sLp.setMargins(0, 0, 12, 0);
+        actionRow.addView(btnStream, sLp);
 
-        LinearLayout.LayoutParams b1Lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        b1Lp.setMargins(0, 0, 12, 0);
-        btnRow.addView(btnStream, b1Lp);
+        TextView btnFav = makeButton("Add to My List", "#1A1C29", "#343850", "#FFFFFF");
+        LinearLayout.LayoutParams fLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        fLp.setMargins(12, 0, 0, 0);
+        actionRow.addView(btnFav, fLp);
+        body.addView(actionRow);
 
-        LinearLayout.LayoutParams b2Lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        b2Lp.setMargins(12, 0, 0, 0);
-        btnRow.addView(btnFav, b2Lp);
-        root.addView(btnRow);
-
-        TextView btnDownload = makeButton("Download Episode Offline", "#1E2030", "#2F324A", "#E2E2EC");
+        // Offline Download Button
+        TextView btnDownload = makeButton("Download Episode Offline", "#161822", "#7C4DFF", "#BB86FC");
         LinearLayout.LayoutParams dlLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        dlLp.setMargins(0, 22, 0, 36);
-        root.addView(btnDownload, dlLp);
+        dlLp.setMargins(0, 20, 0, 32);
+        body.addView(btnDownload, dlLp);
 
         // Synopsis
-        root.addView(sectionHeader("Synopsis"));
-
+        body.addView(sectionHeader("Storyline"));
         TextView tvSynopsis = new TextView(this);
-        tvSynopsis.setText(synopsis == null || synopsis.isEmpty() ? "No synopsis available." : synopsis);
+        tvSynopsis.setText(synopsis);
         tvSynopsis.setTextColor(Color.parseColor("#B8B8C7"));
-        tvSynopsis.setTextSize(14f);
-        tvSynopsis.setLineSpacing(10f, 1.0f);
-        tvSynopsis.setPadding(0, 12, 0, 36);
-        root.addView(tvSynopsis);
+        tvSynopsis.setTextSize(13.5f);
+        tvSynopsis.setLineSpacing(6f, 1.15f);
+        tvSynopsis.setPadding(0, 12, 0, 34);
+        body.addView(tvSynopsis);
 
-        // Episodes Section with Batch Tabs
-        root.addView(sectionHeader("Episodes"));
-
-        HorizontalScrollView batchScroll = new HorizontalScrollView(this);
-        batchScroll.setHorizontalScrollBarEnabled(false);
-        batchScroll.setPadding(0, 16, 0, 20);
+        // Episodes Section
+        body.addView(sectionHeader("Episodes"));
+        HorizontalScrollView tabScroll = new HorizontalScrollView(this);
+        tabScroll.setHorizontalScrollBarEnabled(false);
+        tabScroll.setPadding(0, 16, 0, 16);
         batchTabsRow = new LinearLayout(this);
         batchTabsRow.setOrientation(LinearLayout.HORIZONTAL);
-        batchScroll.addView(batchTabsRow);
-        root.addView(batchScroll);
+        tabScroll.addView(batchTabsRow);
+        body.addView(tabScroll);
 
         episodesContainer = new LinearLayout(this);
         episodesContainer.setOrientation(LinearLayout.VERTICAL);
-        root.addView(episodesContainer);
+        body.addView(episodesContainer);
+
         // Comments Section
-        TextView lblComm = sectionHeader("Community Comments");
-        lblComm.setPadding(0, 32, 0, 16);
-        root.addView(lblComm);
-
-        LinearLayout commentInputRow = new LinearLayout(this);
-        commentInputRow.setOrientation(LinearLayout.HORIZONTAL);
-        commentInputRow.setGravity(Gravity.CENTER_VERTICAL);
-
-        EditText commentInput = new EditText(this);
-        commentInput.setHint("Write a comment...");
-        commentInput.setHintTextColor(Color.parseColor("#8E8EA0"));
-        commentInput.setTextColor(Color.WHITE);
-        commentInput.setTextSize(14f);
-        commentInput.setPadding(32, 24, 32, 24);
-        commentInput.setBackground(roundBox("#1A1C29", "#2C2F45", 24f));
-        LinearLayout.LayoutParams ciLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        ciLp.setMargins(0, 0, 16, 0);
-        commentInputRow.addView(commentInput, ciLp);
-
-        TextView btnPost = makeButton("Post", "#7C4DFF", null, "#FFFFFF");
-        commentInputRow.addView(btnPost);
-        root.addView(commentInputRow);
+        TextView commHeader = sectionHeader("Community Comments");
+        commHeader.setPadding(0, 34, 0, 14);
+        body.addView(commHeader);
 
         commentsContainer = new LinearLayout(this);
         commentsContainer.setOrientation(LinearLayout.VERTICAL);
-        commentsContainer.setPadding(0, 20, 0, 0);
-        root.addView(commentsContainer);
+        body.addView(commentsContainer);
 
+        EditText commentInput = new EditText(this);
+        commentInput.setHint("Write a review or comment...");
+        commentInput.setHintTextColor(Color.parseColor("#7A7A8C"));
+        commentInput.setTextColor(Color.WHITE);
+        commentInput.setTextSize(13.5f);
+        commentInput.setPadding(32, 26, 32, 26);
+        commentInput.setBackground(roundBox("#161822", "#2C2F45", 24f));
+        LinearLayout.LayoutParams inLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        inLp.setMargins(0, 16, 0, 16);
+        body.addView(commentInput, inLp);
+
+        TextView btnPost = makeButton("Post Comment", "#7C4DFF", null, "#FFFFFF");
+        body.addView(btnPost);
+
+        root.addView(body);
         scroll.addView(root);
         setContentView(scroll);
-
         // Database & Click Logic
         KairoDatabase db = KairoDatabase.getInstance(this);
         AnimeDao dao = db.animeDao();
@@ -187,11 +225,6 @@ public class DetailActivity extends AppCompatActivity {
 
         btnDownload.setOnClickListener(v ->
                 DownloadHelper.startDownload(this, animeTitle, img));
-
-        int pick = Math.abs((animeId != null ? animeId.hashCode() : 0)) % reliableStreams.length;
-            DownloadHelper.startDownload(this, animeTitle, reliableStreams[pick]);
-        });
-
 
         String userName = getSharedPreferences("kairo_auth", MODE_PRIVATE).getString("user_name", "Member");
         btnPost.setOnClickListener(v -> {
