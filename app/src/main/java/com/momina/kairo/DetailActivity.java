@@ -185,13 +185,10 @@ public class DetailActivity extends AppCompatActivity {
                         .putExtra("uri", videoToPlay)
                         .putExtra("title", animeTitle)));
 
-        btnDownload.setOnClickListener(v -> {
-            String[] reliableStreams = {
-                    "https://googleapis.com",
-                    "https://googleapis.com",
-                    "https://googleapis.com"
-            };
-            int pick = Math.abs((animeId != null ? animeId.hashCode() : 0)) % reliableStreams.length;
+        btnDownload.setOnClickListener(v ->
+                DownloadHelper.startDownload(this, animeTitle, img));
+
+        int pick = Math.abs((animeId != null ? animeId.hashCode() : 0)) % reliableStreams.length;
             DownloadHelper.startDownload(this, animeTitle, reliableStreams[pick]);
         });
 
