@@ -49,7 +49,7 @@ public class DownloadHelper {
                 }
 
                 mainHandler.post(() -> Toast.makeText(context,
-                        "Download Complete! Open Library → Downloads to watch offline.", Toast.LENGTH_LONG).show());
+                        "Download Complete! Open Library -> Downloads to watch offline.", Toast.LENGTH_LONG).show());
             } catch (Exception e) {
                 mainHandler.post(() -> Toast.makeText(context,
                         "Download error: " + e.getMessage(), Toast.LENGTH_LONG).show());
