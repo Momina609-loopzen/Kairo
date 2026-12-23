@@ -270,3 +270,429 @@ public class MainActivity extends AppCompatActivity {
             if (featuredAnime != null) open(featuredAnime);
         });
         rootLayout.addView(homeHeroCard, heroLp);
+        // 4. Snap-to-Anime Scanner Header
+        snapTopContainer = new LinearLayout(this);
+        snapTopContainer.setOrientation(LinearLayout.VERTICAL);
+        snapTopContainer.setPadding(36, 0, 36, 16);
+        snapTopContainer.setVisibility(View.GONE);
+
+        LinearLayout scannerCard = new LinearLayout(this);
+        scannerCard.setOrientation(LinearLayout.VERTICAL);
+        scannerCard.setGravity(Gravity.CENTER);
+        scannerCard.setPadding(36, 32, 36, 32);
+        scannerCard.setBackground(roundBox("#141620", "#7C4DFF", 26f));
+
+        TextView scanTitle = new TextView(this);
+        scanTitle.setText("Identify Character & Series");
+        scanTitle.setTextColor(Color.WHITE);
+        scanTitle.setTextSize(16f);
+        scanTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        scannerCard.addView(scanTitle);
+
+        TextView scanSub = new TextView(this);
+        scanSub.setText("Upload an anime scene from gallery or camera to detect character & series");
+        scanSub.setTextColor(Color.parseColor("#9E9EB3"));
+        scanSub.setTextSize(12f);
+        scanSub.setGravity(Gravity.CENTER);
+        scanSub.setPadding(0, 8, 0, 24);
+        scannerCard.addView(scanSub);
+
+        LinearLayout scanBtnRow = new LinearLayout(this);
+        scanBtnRow.setOrientation(LinearLayout.HORIZONTAL);
+
+        TextView btnGallery = new TextView(this);
+        btnGallery.setText("Upload from Gallery");
+        btnGallery.setTextColor(Color.WHITE);
+        btnGallery.setTextSize(12.5f);
+        btnGallery.setTypeface(Typeface.DEFAULT_BOLD);
+        btnGallery.setGravity(Gravity.CENTER);
+        btnGallery.setPadding(24, 22, 24, 22);
+        btnGallery.setBackground(roundBox("#7C4DFF", null, 20f));
+        btnGallery.setOnClickListener(v -> gallery.launch("image/*"));
+        LinearLayout.LayoutParams gLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        gLp.setMargins(0, 0, 10, 0);
+        scanBtnRow.addView(btnGallery, gLp);
+
+        TextView btnCamera = new TextView(this);
+        btnCamera.setText("Take Photo");
+        btnCamera.setTextColor(Color.parseColor("#E2E2EC"));
+        btnCamera.setTextSize(12.5f);
+        btnCamera.setTypeface(Typeface.DEFAULT_BOLD);
+        btnCamera.setGravity(Gravity.CENTER);
+        btnCamera.setPadding(24, 22, 24, 22);
+        btnCamera.setBackground(roundBox("#1F2232", "#343850", 20f));
+        btnCamera.setOnClickListener(v -> camera.launch(null));
+        LinearLayout.LayoutParams camLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        camLp.setMargins(10, 0, 0, 0);
+        scanBtnRow.addView(btnCamera, camLp);
+
+        scannerCard.addView(scanBtnRow, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        snapTopContainer.addView(scannerCard);
+
+        snapResultCard = new LinearLayout(this);
+        snapResultCard.setOrientation(LinearLayout.HORIZONTAL);
+        snapResultCard.setGravity(Gravity.CENTER_VERTICAL);
+        snapResultCard.setPadding(24, 24, 24, 24);
+        snapResultCard.setBackground(roundBox("#1A1C29", "#BB86FC", 22f));
+        snapResultCard.setVisibility(View.GONE);
+        LinearLayout.LayoutParams resLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        resLp.setMargins(0, 18, 0, 0);
+
+        snapResultImg = new ImageView(this);
+        snapResultImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        snapResultImg.setBackground(roundBox("#0B0C10", null, 16f));
+        snapResultImg.setClipToOutline(true);
+        snapResultCard.addView(snapResultImg, new LinearLayout.LayoutParams(150, 150));
+
+        LinearLayout resTextCol = new LinearLayout(this);
+        resTextCol.setOrientation(LinearLayout.VERTICAL);
+        resTextCol.setPadding(24, 0, 0, 0);
+
+        snapResultTitle = new TextView(this);
+        snapResultTitle.setTextColor(Color.WHITE);
+        snapResultTitle.setTextSize(14.5f);
+        snapResultTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        resTextCol.addView(snapResultTitle);
+
+        snapResultInfo = new TextView(this);
+        snapResultInfo.setTextColor(Color.parseColor("#BB86FC"));
+        snapResultInfo.setTextSize(12.5f);
+        snapResultInfo.setPadding(0, 6, 0, 0);
+        resTextCol.addView(snapResultInfo);
+
+        snapResultCard.addView(resTextCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        snapTopContainer.addView(snapResultCard, resLp);
+
+        snapHeading = new TextView(this);
+        snapHeading.setText("If you are an anime lover, you must know these characters");
+        snapHeading.setTextColor(Color.parseColor("#E2E2EC"));
+        snapHeading.setTextSize(14f);
+        snapHeading.setTypeface(Typeface.DEFAULT_BOLD);
+        snapHeading.setPadding(4, 26, 4, 6);
+        snapTopContainer.addView(snapHeading);
+
+        rootLayout.addView(snapTopContainer);
+
+        // 4B. Single-Line Library Tabs (History, Saved, Downloads, Commented)
+        librarySubTabs = new LinearLayout(this);
+        librarySubTabs.setOrientation(LinearLayout.HORIZONTAL);
+        librarySubTabs.setPadding(32, 6, 32, 18);
+        librarySubTabs.setVisibility(View.GONE);
+
+        String[] libTabNames = {"History", "Saved", "Downloads", "Commented"};
+        for (int i = 0; i < libTabNames.length; i++) {
+            int m = i;
+            TextView tBtn = new TextView(this);
+            tBtn.setText(libTabNames[i]);
+            tBtn.setSingleLine(true);
+            tBtn.setMaxLines(1);
+            tBtn.setGravity(Gravity.CENTER);
+            tBtn.setTextSize(11f);
+            tBtn.setTypeface(Typeface.DEFAULT_BOLD);
+            tBtn.setPadding(6, 15, 6, 15);
+            LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            tLp.setMargins(i == 0 ? 0 : 5, 0, i == 3 ? 0 : 5, 0);
+            tBtn.setOnClickListener(v -> {
+                libMode = m;
+                refreshLibrary();
+            });
+            librarySubTabs.addView(tBtn, tLp);
+        }
+        rootLayout.addView(librarySubTabs);
+
+        libEmptyText = new TextView(this);
+        libEmptyText.setTextColor(Color.parseColor("#8E8EA0"));
+        libEmptyText.setTextSize(13.5f);
+        libEmptyText.setGravity(Gravity.CENTER);
+        libEmptyText.setPadding(48, 80, 48, 40);
+        libEmptyText.setVisibility(View.GONE);
+        rootLayout.addView(libEmptyText);
+
+        // 5. Profile Container + SwipeRefreshLayout + GridView
+        profileContainer = new ScrollView(this);
+        profileContainer.setVisibility(View.GONE);
+        rootLayout.addView(profileContainer, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        swipeRefresh = new SwipeRefreshLayout(this);
+        swipeRefresh.setColorSchemeColors(Color.parseColor("#7C4DFF"), Color.parseColor("#BB86FC"));
+        swipeRefresh.setProgressBackgroundColorSchemeColor(Color.parseColor("#161822"));
+        swipeRefresh.setOnRefreshListener(() -> {
+            if (tab == 0) {
+                highlightChips(0);
+                load(null, null, "AIRING", true);
+            } else if (tab == 1) {
+                show(1);
+            } else if (tab == 2) {
+                charPage = 1;
+                loadCharacters(true);
+            } else if (tab == 3) {
+                refreshLibrary();
+            } else {
+                swipeRefresh.setRefreshing(false);
+            }
+        });
+
+        grid = new GridView(this);
+        grid.setNumColumns(1);
+        grid.setHorizontalSpacing(18);
+        grid.setVerticalSpacing(18);
+        grid.setPadding(32, 0, 32, 20);
+        grid.setClipToPadding(false);
+        grid.setVerticalScrollBarEnabled(false);
+
+        adapter = new BaseAdapter() {
+            public int getCount() { return items.size(); }
+            public Object getItem(int i) { return items.get(i); }
+            public long getItemId(int i) { return i; }
+            public View getView(int i, View v, ViewGroup parent) {
+                JSONObject a = items.get(i);
+                String cardHex = isLightTheme ? "#FFFFFF" : "#161822";
+                String borderHex = isLightTheme ? "#DCDCE6" : "#26293A";
+                int titleColor = isLightTheme ? Color.parseColor("#12131A") : Color.WHITE;
+                int subColor = isLightTheme ? Color.parseColor("#5A5B6E") : Color.parseColor("#8E8EA0");
+
+                if (tab == 2) {
+                    LinearLayout card = new LinearLayout(MainActivity.this);
+                    card.setOrientation(LinearLayout.VERTICAL);
+                    card.setBackground(roundBox(cardHex, borderHex, 20f));
+                    card.setClipToOutline(true);
+
+                    ImageView charImg = new ImageView(MainActivity.this);
+                    charImg.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                    card.addView(charImg, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 280));
+
+                    LinearLayout info = new LinearLayout(MainActivity.this);
+                    info.setOrientation(LinearLayout.VERTICAL);
+                    info.setPadding(14, 12, 14, 14);
+
+                    TextView tvName = new TextView(MainActivity.this);
+                    tvName.setText(a.optString("char_name"));
+                    tvName.setTextColor(titleColor);
+                    tvName.setTextSize(12f);
+                    tvName.setTypeface(Typeface.DEFAULT_BOLD);
+                    tvName.setMaxLines(1);
+                    tvName.setEllipsize(TextUtils.TruncateAt.END);
+                    info.addView(tvName);
+
+                    TextView tvSeries = new TextView(MainActivity.this);
+                    tvSeries.setText(a.optString("series"));
+                    tvSeries.setTextColor(Color.parseColor("#7C4DFF"));
+                    tvSeries.setTextSize(10f);
+                    tvSeries.setMaxLines(1);
+                    tvSeries.setEllipsize(TextUtils.TruncateAt.END);
+                    tvSeries.setPadding(0, 4, 0, 0);
+                    info.addView(tvSeries);
+
+                    card.addView(info);
+                    Glide.with(MainActivity.this).load(a.optString("img")).placeholder(R.drawable.fg).into(charImg);
+                    return card;
+                }
+
+                if (tab == 1) {
+                    LinearLayout card = new LinearLayout(MainActivity.this);
+                    card.setOrientation(LinearLayout.VERTICAL);
+                    card.setBackground(roundBox(cardHex, borderHex, 24f));
+                    card.setClipToOutline(true);
+
+                    FrameLayout posterBox = new FrameLayout(MainActivity.this);
+                    ImageView poster = new ImageView(MainActivity.this);
+                    poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                    posterBox.addView(poster, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 460));
+
+                    TextView badge = new TextView(MainActivity.this);
+                    int matchScore = a.optInt("match", 0);
+                    badge.setText(matchScore > 0 ? matchScore + "% Match" : "AI Pick");
+                    badge.setTextColor(Color.WHITE);
+                    badge.setTextSize(11f);
+                    badge.setTypeface(Typeface.DEFAULT_BOLD);
+                    badge.setPadding(18, 8, 18, 8);
+                    badge.setBackground(roundBox("#D90B0C10", "#7C4DFF", 14f));
+                    FrameLayout.LayoutParams bLp = new FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END);
+                    bLp.setMargins(0, 16, 16, 0);
+                    posterBox.addView(badge, bLp);
+                    card.addView(posterBox);
+
+                    LinearLayout meta = new LinearLayout(MainActivity.this);
+                    meta.setOrientation(LinearLayout.VERTICAL);
+                    meta.setPadding(22, 18, 22, 22);
+
+                    TextView tvTitle = new TextView(MainActivity.this);
+                    tvTitle.setText(a.optString("title"));
+                    tvTitle.setTextColor(titleColor);
+                    tvTitle.setTextSize(13.5f);
+                    tvTitle.setTypeface(Typeface.DEFAULT_BOLD);
+                    tvTitle.setMaxLines(1);
+                    tvTitle.setEllipsize(TextUtils.TruncateAt.END);
+                    meta.addView(tvTitle);
+
+                    TextView tvGenres = new TextView(MainActivity.this);
+                    tvGenres.setText(a.optString("genres", "Recommended"));
+                    tvGenres.setTextColor(Color.parseColor("#7C4DFF"));
+                    tvGenres.setTextSize(11f);
+                    tvGenres.setMaxLines(1);
+                    tvGenres.setEllipsize(TextUtils.TruncateAt.END);
+                    tvGenres.setPadding(0, 6, 0, 0);
+                    meta.addView(tvGenres);
+
+                    card.addView(meta);
+                    Glide.with(MainActivity.this).load(a.optString("img")).placeholder(R.drawable.fg).into(poster);
+                    return card;
+                }
+
+                if (tab == 3) {
+                    LinearLayout row = new LinearLayout(MainActivity.this);
+                    row.setOrientation(LinearLayout.HORIZONTAL);
+                    row.setGravity(Gravity.CENTER_VERTICAL);
+                    row.setPadding(16, 16, 16, 16);
+                    row.setBackground(roundBox(cardHex, borderHex, 20f));
+
+                    FrameLayout thumbBox = new FrameLayout(MainActivity.this);
+                    thumbBox.setBackground(roundBox("#0B0C10", null, 16f));
+                    thumbBox.setClipToOutline(true);
+
+                    ImageView thumb = new ImageView(MainActivity.this);
+                    thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                    thumbBox.addView(thumb, new FrameLayout.LayoutParams(250, 145));
+
+                    TextView pill = new TextView(MainActivity.this);
+                    pill.setText(a.optString("score", "Saved"));
+                    pill.setTextColor(Color.WHITE);
+                    pill.setTextSize(9.5f);
+                    pill.setTypeface(Typeface.DEFAULT_BOLD);
+                    pill.setPadding(10, 4, 10, 4);
+                    pill.setBackground(roundBox("#CC0B0C10", null, 8f));
+                    FrameLayout.LayoutParams pLp = new FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END);
+                    pLp.setMargins(0, 0, 8, 8);
+                    thumbBox.addView(pill, pLp);
+                    row.addView(thumbBox);
+
+                    LinearLayout infoCol = new LinearLayout(MainActivity.this);
+                    infoCol.setOrientation(LinearLayout.VERTICAL);
+                    infoCol.setPadding(22, 0, 12, 0);
+
+                    TextView tvTitle = new TextView(MainActivity.this);
+                    tvTitle.setText(a.optString("title"));
+                    tvTitle.setTextColor(titleColor);
+                    tvTitle.setTextSize(13.5f);
+                    tvTitle.setTypeface(Typeface.DEFAULT_BOLD);
+                    tvTitle.setMaxLines(2);
+                    tvTitle.setEllipsize(TextUtils.TruncateAt.END);
+                    infoCol.addView(tvTitle);
+
+                    TextView tvSub = new TextView(MainActivity.this);
+                    tvSub.setText(a.optString("info", "Kairo Library"));
+                    tvSub.setTextColor(subColor);
+                    tvSub.setTextSize(11f);
+                    tvSub.setMaxLines(1);
+                    tvSub.setEllipsize(TextUtils.TruncateAt.END);
+                    tvSub.setPadding(0, 6, 0, 0);
+                    infoCol.addView(tvSub);
+
+                    row.addView(infoCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+                    if (libMode != 3) {
+                        TextView btnDel = new TextView(MainActivity.this);
+                        btnDel.setText("⋮");
+                        btnDel.setTextColor(subColor);
+                        btnDel.setTextSize(18f);
+                        btnDel.setTypeface(Typeface.DEFAULT_BOLD);
+                        btnDel.setPadding(18, 10, 18, 10);
+                        btnDel.setOnClickListener(view -> removeLibraryItem(a));
+                        row.addView(btnDel);
+                    }
+
+                    Glide.with(MainActivity.this).load(a.optString("img")).placeholder(R.drawable.fg).into(thumb);
+                    return row;
+                }
+
+                LinearLayout card = new LinearLayout(MainActivity.this);
+                card.setOrientation(LinearLayout.VERTICAL);
+
+                FrameLayout thumbBox = new FrameLayout(MainActivity.this);
+                thumbBox.setBackground(roundBox(cardHex, borderHex, 24f));
+                thumbBox.setClipToOutline(true);
+
+                ImageView thumb = new ImageView(MainActivity.this);
+                thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                thumbBox.addView(thumb, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 440));
+
+                TextView badge = new TextView(MainActivity.this);
+                badge.setText("★ " + a.optString("score", "8.8"));
+                badge.setTextColor(Color.WHITE);
+                badge.setTextSize(11f);
+                badge.setTypeface(Typeface.DEFAULT_BOLD);
+                badge.setPadding(20, 8, 20, 8);
+                badge.setBackground(roundBox("#CC0B0C10", "#7C4DFF", 14f));
+                FrameLayout.LayoutParams bLp = new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END);
+                bLp.setMargins(0, 0, 20, 20);
+                thumbBox.addView(badge, bLp);
+                card.addView(thumbBox);
+
+                LinearLayout infoRow = new LinearLayout(MainActivity.this);
+                infoRow.setOrientation(LinearLayout.HORIZONTAL);
+                infoRow.setGravity(Gravity.CENTER_VERTICAL);
+                infoRow.setPadding(4, 18, 4, 6);
+
+                ImageView avatar = new ImageView(MainActivity.this);
+                avatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                avatar.setBackground(roundBox("#161822", null, 48f));
+                avatar.setClipToOutline(true);
+                infoRow.addView(avatar, new LinearLayout.LayoutParams(92, 92));
+
+                LinearLayout textCol = new LinearLayout(MainActivity.this);
+                textCol.setOrientation(LinearLayout.VERTICAL);
+                textCol.setPadding(24, 0, 16, 0);
+
+                TextView tvTitle = new TextView(MainActivity.this);
+                tvTitle.setText(a.optString("title"));
+                tvTitle.setTextColor(titleColor);
+                tvTitle.setTextSize(14.5f);
+                tvTitle.setTypeface(Typeface.DEFAULT_BOLD);
+                tvTitle.setMaxLines(2);
+                tvTitle.setEllipsize(TextUtils.TruncateAt.END);
+                textCol.addView(tvTitle);
+
+                TextView tvSub = new TextView(MainActivity.this);
+                tvSub.setText(a.optString("info"));
+                tvSub.setTextColor(subColor);
+                tvSub.setTextSize(12f);
+                tvSub.setMaxLines(1);
+                tvSub.setEllipsize(TextUtils.TruncateAt.END);
+                tvSub.setPadding(0, 5, 0, 0);
+                textCol.addView(tvSub);
+
+                infoRow.addView(textCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+                String id = a.optString("id");
+                if (!id.isEmpty() && !id.startsWith("p")) {
+                    AnimeEntity ex = dao.getById(id);
+                    boolean saved = ex != null && ex.isFavorite;
+                    ImageView btnSave = new ImageView(MainActivity.this);
+                    btnSave.setImageDrawable(drawVectorIcon("bookmark", saved ? Color.parseColor("#7C4DFF") : Color.parseColor("#8E8EA0")));
+                    btnSave.setPadding(16, 16, 16, 16);
+                    btnSave.setOnClickListener(view -> {
+                        AnimeEntity cur = dao.getById(id);
+                        boolean nowFav = !(cur != null && cur.isFavorite);
+                        AnimeEntity rec = cur != null ? cur : new AnimeEntity(id, a.optString("title"),
+                                a.optString("img"), a.optString("genres"), a.optString("synopsis"), a.optString("info"));
+                        rec.isFavorite = nowFav;
+                        rec.timestamp = System.currentTimeMillis();
+                        dao.upsert(rec);
+                        btnSave.setImageDrawable(drawVectorIcon("bookmark", nowFav ? Color.parseColor("#7C4DFF") : Color.parseColor("#8E8EA0")));
+                        toast(nowFav ? "Saved to Library" : "Removed from Library");
+                    });
+                    infoRow.addView(btnSave, new LinearLayout.LayoutParams(76, 76));
+                }
+
+                card.addView(infoRow);
+                Glide.with(MainActivity.this).load(a.optString("banner", a.optString("img"))).placeholder(R.drawable.fg).into(thumb);
+                Glide.with(MainActivity.this).load(a.optString("img")).placeholder(R.drawable.fg).into(avatar);
+                return card;
+            }
+        };
