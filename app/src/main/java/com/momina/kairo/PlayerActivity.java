@@ -121,7 +121,6 @@ public class PlayerActivity extends AppCompatActivity {
             player.play();
         }
 
-        // Top-Left Back Button
         TextView btnBack = new TextView(this);
         btnBack.setText("← Back" + (animeTitle != null ? "  |  " + animeTitle : ""));
         btnBack.setTextColor(Color.WHITE);
@@ -135,7 +134,6 @@ public class PlayerActivity extends AppCompatActivity {
         backLp.setMargins(36, 44, 180, 0);
         root.addView(btnBack, backLp);
 
-        // Top-Right Playback Speed Button (ExoPlayer)
         if (player != null) {
             TextView btnSpeed = new TextView(this);
             btnSpeed.setText("⚡ 1.0x");
