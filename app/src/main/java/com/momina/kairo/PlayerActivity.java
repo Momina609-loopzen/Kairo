@@ -1,8 +1,10 @@
 package com.momina.kairo;
 
+import android.content.pm.ActivityInfo;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
@@ -21,6 +23,9 @@ import androidx.media3.ui.PlayerView;
 public class PlayerActivity extends AppCompatActivity {
     private ExoPlayer player;
     private WebView webPlayer;
+    private FrameLayout root, customViewContainer;
+    private View customView;
+    private WebChromeClient.CustomViewCallback customViewCallback;
     private String uri;
     private final float[] speeds = {1.0f, 1.25f, 1.5f, 2.0f, 0.5f};
     private int speedIndex = 0;
@@ -34,8 +39,12 @@ public class PlayerActivity extends AppCompatActivity {
             uri = "yt:VQGCKyvzIM4";
         }
 
-        FrameLayout root = new FrameLayout(this);
+        root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
+
+        customViewContainer = new FrameLayout(this);
+        customViewContainer.setBackgroundColor(Color.BLACK);
+        customViewContainer.setVisibility(View.GONE);
 
         if (uri.startsWith("yt:")) {
             String videoId = uri.substring(3).trim();
@@ -48,16 +57,40 @@ public class PlayerActivity extends AppCompatActivity {
             ws.setUseWideViewPort(true);
             ws.setMediaPlaybackRequiresUserGesture(false);
             ws.setUserAgentString("Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36");
-            webPlayer.setWebChromeClient(new WebChromeClient());
+
+            webPlayer.setWebChromeClient(new WebChromeClient() {
+                @Override
+                public void onShowCustomView(View view, CustomViewCallback callback) {
+                    if (customView != null) {
+                        callback.onCustomViewHidden();
+                        return;
+                    }
+                    customView = view;
+                    customViewCallback = callback;
+                    customViewContainer.addView(view, new FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                    customViewContainer.setVisibility(View.VISIBLE);
+                    setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+                }
+
+                @Override
+                public void onHideCustomView() {
+                    if (customView == null) return;
+                    customViewContainer.removeView(customView);
+                    customViewContainer.setVisibility(View.GONE);
+                    customView = null;
+                    if (customViewCallback != null) customViewCallback.onCustomViewHidden();
+                    setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+                }
+            });
             webPlayer.setWebViewClient(new WebViewClient());
 
-            String ytEmbed = "https://" + "youtube.com" + "/" + "embed" + "/" + videoId + "?autoplay=1&playsinline=1&rel=0";
-
+            String ytEmbed = "https://" + "youtube.com" + "/" + "embed" + "/" + videoId + "?autoplay=1&playsinline=1&fs=1&rel=0";
             String html = "<!DOCTYPE html><html><head>" +
                     "<meta name='viewport' content='width=device-width, initial-scale=1.0'>" +
                     "<style>html,body{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden;}" +
                     "iframe{width:100%;height:100%;border:0;}</style></head><body>" +
-                    "<iframe src='" + ytEmbed + "' allow='autoplay; encrypted-media; fullscreen' allowfullscreen></iframe>" +
+                    "<iframe src='" + ytEmbed + "' allow='autoplay; encrypted-media; fullscreen' allowfullscreen='true'></iframe>" +
                     "</body></html>";
             webPlayer.loadDataWithBaseURL("https://" + "youtube.com", html, "text/html", "UTF-8", null);
             root.addView(webPlayer, new FrameLayout.LayoutParams(
@@ -67,6 +100,11 @@ public class PlayerActivity extends AppCompatActivity {
             PlayerView view = new PlayerView(this);
             view.setBackgroundColor(Color.BLACK);
             view.setPlayer(player);
+            view.setFullscreenButtonClickListener(isFullScreen -> {
+                setRequestedOrientation(isFullScreen
+                        ? ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+                        : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+            });
             root.addView(view, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
@@ -97,7 +135,7 @@ public class PlayerActivity extends AppCompatActivity {
         backLp.setMargins(36, 44, 180, 0);
         root.addView(btnBack, backLp);
 
-        // Top-Right Playback Speed Button (Visible for ExoPlayer streams)
+        // Top-Right Playback Speed Button (ExoPlayer)
         if (player != null) {
             TextView btnSpeed = new TextView(this);
             btnSpeed.setText("⚡ 1.0x");
@@ -118,6 +156,8 @@ public class PlayerActivity extends AppCompatActivity {
             root.addView(btnSpeed, speedLp);
         }
 
+        root.addView(customViewContainer, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
     }
 
@@ -129,21 +169,13 @@ public class PlayerActivity extends AppCompatActivity {
             getSharedPreferences("kairo", MODE_PRIVATE).edit().putLong("pos" + uri, pos).apply();
             player.pause();
         }
-        if (webPlayer != null) {
-            webPlayer.onPause();
-        }
+        if (webPlayer != null) webPlayer.onPause();
     }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        if (player != null) {
-            player.release();
-            player = null;
-        }
-        if (webPlayer != null) {
-            webPlayer.destroy();
-            webPlayer = null;
-        }
+        if (player != null) { player.release(); player = null; }
+        if (webPlayer != null) { webPlayer.destroy(); webPlayer = null; }
     }
 }
