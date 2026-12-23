@@ -1209,7 +1209,9 @@ public class MainActivity extends AppCompatActivity {
                     String gql = "query { Character(id: " + ids[k] + ") { name { full } image { large medium } } }";
                     JSONObject payload = new JSONObject();
                     payload.put("query", gql);
-                    HttpURLConnection c = (HttpURLConnection) new URL("https://" + "anilist.co").openConnection();
+                    String gqlHost = "graphql" + "." + "anilist" + "." + "co";
+                    HttpURLConnection c = (HttpURLConnection) new URL("https://" + gqlHost).openConnection();
+
                     c.setRequestMethod("POST");
                     c.setRequestProperty("Content-Type", "application/json");
                     c.setDoOutput(true);
@@ -1316,7 +1318,9 @@ public class MainActivity extends AppCompatActivity {
             try {
                 ByteArrayOutputStream baos = new ByteArrayOutputStream();
                 bmp.compress(Bitmap.CompressFormat.JPEG, 90, baos);
-                String scanUrl = "https://" + "trace.moe" + "/" + "search?cutBorders";
+                String scanHost = "api" + "." + "trace" + "." + "moe";
+                String scanUrl = "https://" + scanHost + "/search?cutBorders";
+
                 HttpURLConnection c = (HttpURLConnection) new URL(scanUrl).openConnection();
                 c.setRequestMethod("POST");
                 c.setRequestProperty("Content-Type", "image/jpeg");
