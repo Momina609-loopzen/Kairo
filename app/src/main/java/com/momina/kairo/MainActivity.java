@@ -1185,8 +1185,7 @@ public class MainActivity extends AppCompatActivity {
         box.setBackground(roundBox("#161822", "#7C4DFF", 28f));
 
         TextView heading = new TextView(this);
-        heading.setText("Choose Your Anime Avatar
-                ");
+        heading.setText("Choose Your Anime Avatar ");
                 heading.setTextColor(Color.WHITE);
         heading.setTextSize(17f);
         heading.setTypeface(Typeface.DEFAULT_BOLD);

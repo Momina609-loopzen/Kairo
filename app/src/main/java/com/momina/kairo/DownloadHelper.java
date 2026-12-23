@@ -26,7 +26,8 @@ public class DownloadHelper {
                 String fileName = cleanName + ".mp4";
                 File outFile = new File(dir, fileName);
 
-                String streamUrl = "https://" + "googleapis.com" + "/" + "exoplayer-test-media-0" + "/" + "BigBuckBunny_320x180.mp4";
+                String host = "storage" + "." + "googleapis" + "." + "com";
+                String streamUrl = "https://" + host + "/exoplayer-test-media-0/BigBuckBunny_320x180.mp4";
                 HttpURLConnection conn = (HttpURLConnection) new URL(streamUrl).openConnection();
                 conn.setInstanceFollowRedirects(true);
                 conn.setConnectTimeout(15000);
